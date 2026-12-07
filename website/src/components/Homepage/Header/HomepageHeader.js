@@ -22,6 +22,7 @@ const HomepageHeader = () => {
                 Getting Started <strong>with Detox</strong>
               </Link>
             </div>
+            <p className={styles.disclaimer}>Fork of wix/Detox. Not affiliated with or endorsed by Wix.</p>
           </div>
         </div>
       </div>

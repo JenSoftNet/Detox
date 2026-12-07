@@ -2,4 +2,4 @@
 
 'So thrilled to know you want to contribute to Detox! 💙
 
-Please refer to our [contribution guide!](https://wix.github.io/Detox/docs/contributing).
+Please refer to our [contribution guide!](https://jensoftnet.github.io/Detox/docs/contributing).

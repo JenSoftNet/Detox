@@ -36,7 +36,7 @@ The setup for Expo projects is different and is not covered in this article.
 Now, when all the dependencies are installed, initialize Detox in your project:
 
 ```bash
-detox init
+npx detox init
 ```
 
 Normally you should see an output like:
@@ -47,9 +47,7 @@ Created a file at path: e2e/jest.config.js
 Created a file at path: e2e/starter.test.js
 ```
 
-:::tip
-If you see a message like `command not found: detox`, make sure you have [installed Detox command line tools](#1-command-line-tools-detox-cli).
-:::
+
 After Detox generated these files in your project's root, you still have some work to do with them:
 
 * `.detoxrc.js` – Detox config file;
@@ -346,22 +344,22 @@ If you had no network security config before, it means you also have to register
 <Tabs groupId="configurationName">
   <TabItem value="ios.sim.debug" label="iOS (Debug)">
     <CodeBlock language="sh">
-      detox build --configuration ios.sim.debug
+      npx detox build --configuration ios.sim.debug
     </CodeBlock>
   </TabItem>
   <TabItem value="ios.sim.release" label="iOS (Release)">
     <CodeBlock language="sh">
-      detox build --configuration ios.sim.release
+      npx detox build --configuration ios.sim.release
     </CodeBlock>
   </TabItem>
   <TabItem value="android.emu.debug" label="Android (Debug)">
     <CodeBlock language="sh">
-      detox build --configuration android.emu.debug
+      npx detox build --configuration android.emu.debug
     </CodeBlock>
   </TabItem>
   <TabItem value="android.emu.release" label="Android (Release)">
     <CodeBlock language="sh">
-      detox build --configuration android.emu.release
+      npx detox build --configuration android.emu.release
     </CodeBlock>
   </TabItem>
 </Tabs>

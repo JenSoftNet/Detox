@@ -17,13 +17,13 @@ All contributions, regardless of size, can help shape Detox. We welcome:
 - **[Code Contributions]**: Directly contribute by fixing bugs, adding features, or improving our codebase.
 - **[Code Reviews]**: Help maintain the quality of our codebase by reviewing others' contributions.
 - **[Documentation Enhancements]**: Improve Detox documentation from user guides to API references.
-- **Content Creation**: Share your knowledge of Detox through blog posts, tutorials, videos, and more. We're always excited to share your content on our [Twitter account] and [Discord server].
+- **Content Creation**: Share your knowledge of Detox through blog posts, tutorials, videos, and more. We're always excited to see your content in [GitHub Discussions].
 
 Your active participation helps build a vibrant community dedicated to improving mobile development.
 
 ## Engaging in the Community
 
-Join our [Discord server] to discuss Detox, ask questions, and provide help. Follow our [Twitter account] for updates on the project.
+Join [GitHub Discussions] to discuss Detox, ask questions, and provide help.
 
 Becoming an active community member is a great way to start contributing to Detox. It provides familiarity with the project, helps identify opportunities to contribute, and allows guidance from other contributors. The more you engage, the more recognition your contributions receive and the greater impact you can make on the project's direction.
 
@@ -33,7 +33,7 @@ All our contributors deserve recognition. We express our gratitude by featuring 
 
 ### Core Contributors Program
 
-We plan to launch a "Core Contributor" program for individuals who have significantly contributed to Detox and shown deep understanding of the project while being active in the community. Core contributors will be invited to a private Discord channel for exclusive discussions and will receive a distinguished role on our Discord server.
+We plan to launch a "Core Contributor" program for individuals who have significantly contributed to Detox and shown deep understanding of the project while being active in the community.
 
 [Contributor Covenant code of conduct]: contributing/code-of-conduct.md
 [Questions]: contributing/questions/asking-questions.md
@@ -43,6 +43,5 @@ We plan to launch a "Core Contributor" program for individuals who have signific
 [Code Contributions]: contributing/code/overview.md
 [Code Reviews]: contributing/code/reviewing-pull-requests.md
 [Documentation Enhancements]: contributing/documentation.md
-[Discord server]: https://discord.gg/CkD5QKheF5
-[Twitter account]: https://twitter.com/detoxe2e
-[Release Notes]: https://github.com/wix/Detox/releases
+[GitHub Discussions]: https://github.com/JenSoftNet/Detox/discussions
+[Release Notes]: https://github.com/JenSoftNet/Detox/releases

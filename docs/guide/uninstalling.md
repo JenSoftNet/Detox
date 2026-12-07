@@ -14,10 +14,10 @@ You can either delete the folder manually:
 rm -rf ~/Library/Detox
 ```
 
-or run:
+or, while Detox is still installed in your project, run:
 
 ```bash
-detox clean-framework-cache
+npx detox clean-framework-cache
 ```
 
 ## Test Session State

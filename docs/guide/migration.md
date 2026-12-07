@@ -333,17 +333,17 @@ you need to have `detox.trace.json` – just don’t turn off your logs, and you
 Check your Detox scripts whether they had command-line arguments such as:
 
 ```bash
-detox test … -o path/to/jest.config …
-detox test … --runner-config path/to/jest.config …
-detox test … --workers 3 …
+npx detox test … -o path/to/jest.config …
+npx detox test … --runner-config path/to/jest.config …
+npx detox test … --workers 3 …
 ```
 
 Detox became agnostic about third-party test runner arguments, and now you need to forward those arguments directly
 to your test runner (i.e. Jest):
 
 ```bash
-detox test … --config path/to/jest.config …
-detox test … --maxWorkers 3 …
+npx detox test … --config path/to/jest.config …
+npx detox test … --maxWorkers 3 …
 ```
 
 You’ll be able to tell that you’ve run into a situation like this if you see error messages like:
@@ -361,7 +361,7 @@ Besides, verify you don’t have a deprecated `--device-launch-args` parameter i
 It has been superseded by `--device-boot-args`:
 
 ```bash
-detox test ... --device-boot-args="arg1 arg2"
+npx detox test ... --device-boot-args="arg1 arg2"
 ```
 
 ### Revisit environment variables
@@ -522,7 +522,7 @@ Export the runtime driver class in the `module.exports` list as `RuntimeDriverCl
 
 #### Troubleshooting
 
-For issue related to these migrations, approach us by [submitting an issue on GitHub](https://github.com/wix/Detox/issues/new/choose). Please apply the `Detox19` label.
+For issue related to these migrations, approach us by [submitting an issue on GitHub](https://github.com/JenSoftNet/Detox/issues/new/choose). Please apply the `Detox19` label.
 
 ## 18.6.0
 
@@ -594,22 +594,6 @@ Cannot find module 'jest-cli/build/cli/args'
  "devDependencies": {
    "jest": "26.x.x",
 +  "jest-cli": "26.x.x",
-```
-
-### `detox-cli`
-
-If you were using `detox-cli` global package, make sure to upgrade it before proceeding to `detox@17.4.7`.
-
-```bash
-npm install detox-cli --global
-```
-
-If you have an older version of `detox-cli`, then you might see the following error on an attempt to run  `detox test <...args>`:
-
-```plain text
-'jest' is not recognized as an internal or external command,
-operable program or batch file.
-detox[43764] ERROR: [cli.js] Error: Command failed: jest --config e2e/config.json --testNamePattern "^((?!:android:).)*$" --maxWorkers 1 e2e
 ```
 
 ## 17.3.0

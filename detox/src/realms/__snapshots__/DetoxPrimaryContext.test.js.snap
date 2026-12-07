@@ -4,7 +4,7 @@ exports[`DetoxPrimaryContext when initialized should reject further initializati
 "Cannot initialize primary Detox context more than once.
 
 HINT: If you are using Detox with Jest according to the latest guide, please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`DetoxPrimaryContext when initialized when a device is being allocated should throw on attempt to deallocate a cookie that does not belong to this context 1`] = `
@@ -19,6 +19,6 @@ exports[`DetoxPrimaryContext when not initialized should throw on attempt to get
 "Detox worker instance has not been installed in this context (DetoxPrimaryContext).
 
 HINT: If you are using Detox with Jest according to the latest guide, please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 Otherwise, make sure you call detox.installWorker() beforehand."
 `;

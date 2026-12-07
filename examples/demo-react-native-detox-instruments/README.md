@@ -9,7 +9,7 @@
 Build the demo project:
 
 ```sh
-detox build --configuration ios.sim.release
+npx detox build --configuration ios.sim.release
 ```
 
 ### \[Release] Step 2: Test
@@ -17,7 +17,7 @@ detox build --configuration ios.sim.release
 Run tests on the demo project:
 
 ```sh
-detox test --configuration ios.sim.release
+npx detox test --configuration ios.sim.release
 ```
 
 This action will open a new simulator and run the tests on it.
@@ -29,7 +29,7 @@ This action will open a new simulator and run the tests on it.
 Build the demo project:
 
 ```sh
-detox build --configuration ios.sim.debug
+npx detox build --configuration ios.sim.debug
 ```
 
 ### \[Debug] Step 2: Test
@@ -43,7 +43,7 @@ detox build --configuration ios.sim.debug
 1. Run tests on the demo project:
 
    ```sh
-   detox test --configuration ios.sim.debug
+   npx detox test --configuration ios.sim.debug
    ```
 
    This action will open a new simulator and run the tests on it.

@@ -930,7 +930,7 @@ HINT: Check that in your Detox config at path:
 exports[`DetoxConfigErrorComposer (from composeDeviceConfig) .malformedDeviceProperty should throw on an unknown argument 1`] = `
 "Composing .malformedDeviceProperty(unknown) is not implemented
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`DetoxConfigErrorComposer (from composeDeviceConfig) .missingDeviceMatcherProperties should work with aliased configurations 1`] = `
@@ -1336,7 +1336,7 @@ Please fix your Detox config at path:
 exports[`DetoxConfigErrorComposer (from composeDeviceConfig) .unsupportedDeviceProperty should throw on an unknown argument 1`] = `
 "Composing .unsupportedDeviceProperty(unknown) is not implemented
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`DetoxConfigErrorComposer (from composeSessionConfig) .cannotSkipAutostartWithMissingServer should create a generic error, if the config location is not known 1`] = `

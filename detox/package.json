@@ -1,5 +1,5 @@
 {
-  "name": "detox",
+  "name": "@jensoft-net/detox",
   "description": "E2E tests and automation for mobile",
   "version": "20.51.4",
   "bin": "local-cli/cli.js",
@@ -24,16 +24,16 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/wix/Detox.git"
+    "url": "https://github.com/JenSoftNet/Detox.git"
   },
   "nativePackage": true,
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
   "bugs": {
-    "url": "https://github.com/wix/Detox/issues"
+    "url": "https://github.com/JenSoftNet/Detox/issues"
   },
-  "homepage": "https://github.com/wix/Detox#readme",
+  "homepage": "https://github.com/JenSoftNet/Detox#readme",
   "main": "./index.js",
   "types": "./index.d.ts",
   "author": "Tal Kol <talkol@gmail.com>",

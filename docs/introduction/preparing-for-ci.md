@@ -23,8 +23,8 @@ if you haven’t completed it already.
 Assuming your CI is executing some sort of shell script, add the following commands that should run inside the project root:
 
 ```bash
-detox build --configuration ios.sim.release
-detox test --configuration ios.sim.release
+npx detox build --configuration ios.sim.release
+npx detox test --configuration ios.sim.release
 ```
 
 :::tip
@@ -37,15 +37,13 @@ Make sure to shut down the simulator when your tests are over.
 
 Setting up a CI environment capable of running Android tests isn’t as trivial.
 
-Fortunately, we’ve written all about it in a [blogpost on medium!](https://medium.com/wix-engineering/how-to-execute-android-ui-tests-on-ci-and-stay-alive-eb9089d88c1f)
-
-Also, check out the guide on how to [prepare Android emulators for CI](../guide/android-dev-env.md).
+Check out the guide on how to [prepare Android emulators for CI](../guide/android-dev-env.md).
 
 ## Appendix
 
 ### • Running Detox on [Travis CI](https://travis-ci.org/)
 
-Detox’s own build is running on Travis, check out Detox’s [`.travis.yml`](https://github.com/wix/Detox/tree/master/.travis.yml) file to see how it’s done.
+Detox’s own build is running on Travis, check out Detox’s [`.travis.yml`](https://github.com/JenSoftNet/Detox/tree/master/.travis.yml) file to see how it’s done.
 
 This is a simple example configuration to get you started with Detox on Travis:
 
@@ -71,11 +69,10 @@ install:
 - nvm alias default $NODE_VERSION
 
 - npm install react-native-cli --global
-- npm install detox-cli --global
 
 script:
-- detox build --configuration ios.sim.release
-- detox test --configuration ios.sim.release --cleanup
+- npx detox build --configuration ios.sim.release
+- npx detox test --configuration ios.sim.release --cleanup
 
 ```
 
@@ -119,10 +116,6 @@ workflows:
     steps:
     - npm:
         inputs:
-        - command: install -g detox-cli
-        title: Install Detox CLI
-    - npm:
-        inputs:
         - command: install -g react-native-cli
         title: Install React Native CLI
     - script:
@@ -138,14 +131,14 @@ workflows:
         - content: |-
             #!/bin/bash
 
-            detox build --configuration ios.sim.release
+            npx detox build --configuration ios.sim.release
         title: Detox - Build Release App
     - script:
         inputs:
         - content: |-
             #!/bin/bash
 
-            detox test --configuration ios.sim.release --cleanup
+            npx detox test --configuration ios.sim.release --cleanup
         title: Detox - Run E2E Tests
   tests:
     before_run:
@@ -166,7 +159,7 @@ detox_e2e:
   image: reactnativecommunity/react-native-android
   variables:
   before_script:
-    - npm install envinfo detox-cli --global && envinfo
+    - npm install envinfo --global && envinfo
     # Increase file watcher limit, see more here: https://github.com/guard/listen/wiki/Increasing-the-amount-of-inotify-watchers#the-technical-details
     - echo fs.inotify.max_user_watches=524288 | tee -a /etc/sysctl.conf && sysctl -p
     - mkdir -p /root/.android && touch /root/.android/repositories.cfg

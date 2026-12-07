@@ -97,7 +97,6 @@ const sidebars = {
         'cli/build',
         'cli/start',
         'cli/test',
-        'cli/recorder',
         'cli/build-framework-cache',
         'cli/clean-framework-cache',
         'cli/rebuild-framework-cache',

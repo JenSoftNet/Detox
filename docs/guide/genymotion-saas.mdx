@@ -138,7 +138,7 @@ Clean your Android build intermediates and build your app again:
 cd android
 ./gradlew clean # remove ./ on Windows
 cd ..
-detox build -c android.emu.debug
+npx detox build -c android.emu.debug
 ```
 
 If your application is trivial enough, these adjustments should be already enough to run _debug builds_ remotely.
@@ -150,7 +150,7 @@ If your application is trivial enough, these adjustments should be already enoug
 Assuming you have created a new `android.genycloud.release` configuration, run:
 
 ```bash
-detox test -c android.genycloud.release
+npx detox test -c android.genycloud.release
 ```
 
 Soon enough you'll be seeing an output like this:
@@ -169,7 +169,7 @@ concurrency. The latter might happen if different test files are fighting over t
 (e.g. deleting an account while another test is using it, and so on):
 
 ```bash
-detox test -c android.genycloud.release --maxWorkers 2
+npx detox test -c android.genycloud.release --maxWorkers 2
 # DETOX_CONFIGURATION="android.genycloud.release" jest --config e2e/jest.config.js --maxWorkers 2
 # …
 ```

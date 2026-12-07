@@ -341,7 +341,7 @@ if(isnan(normalizedStartingPoint.main) || normalizedStartingPoint.main < 0 || no
   DTXAssert([self dtx_isHittableAtPoint:startPoint error:&error],
 			@"View is not scrollable at the given start point. Start point (view coordinates): %@" \
 			"\n- Full error: %@\n----\nMore about scroll action API here: " \
-			"https://wix.github.io/Detox/docs/api/actions-on-element/" \
+			"https://jensoftnet.github.io/Detox/docs/api/actions-on-element/" \
 			"#scrolloffset-direction-startpositionx-startpositiony",
 			NSStringFromCGPoint(startPoint), error.localizedDescription);
 }

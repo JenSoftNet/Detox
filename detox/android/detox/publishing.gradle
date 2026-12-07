@@ -12,8 +12,7 @@ String PUB_FLAVOUR_FULL_DETOX = 'full'
 String PUB_FLAVOUR_DETOX_NATIVE = 'coreNative'
 
 def DEVELOPERS = [
-    [name: 'WixMobile', email: 'mobile1@wix.com'],
-    [name: 'd4vidi', email: 'amitd@wix.com'],
+    [name: 'JenSoft', email: 'contact@jensoft.net'],
 ]
 
 String _versionName = System.getProperty('version')
@@ -208,17 +207,17 @@ publishing {
                     pom {
                         name = 'Detox'
                         description = 'Gray box end-to-end testing and automation library for mobile apps'
-                        url = 'https://github.com/wix/Detox'
+                        url = 'https://github.com/JenSoftNet/Detox'
                         packaging 'aar' // Oh so important - or apps would ignore our code!!!!!
                         scm {
-                            connection = 'scm:git:git://github.com/wix/detox.git'
-                            developerConnection = 'scm:git:git@github.com/wix/detox.git'
-                            url = 'https://github.com/wix/detox'
+                            connection = 'scm:git:git://github.com/JenSoftNet/Detox.git'
+                            developerConnection = 'scm:git:git@github.com/JenSoftNet/Detox.git'
+                            url = 'https://github.com/JenSoftNet/Detox'
                         }
                         licenses {
                             license {
                                 name = 'The MIT License'
-                                url = 'https://github.com/wix/Detox/blob/master/LICENSE'
+                                url = 'https://github.com/JenSoftNet/Detox/blob/master/LICENSE'
                             }
                         }
                         developers {

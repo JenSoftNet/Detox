@@ -22,7 +22,7 @@ We're looking forward to make the code even more agnostic, but currently these c
 This section is responsible for building the test runner command that is going to be spawned when you run:
 
 ```bash
-detox test
+npx detox test
 # $0 --key1 value1 … ---keyN valueN ...positionalArguments
 ```
 
@@ -102,14 +102,14 @@ This property defines an array of **default** positional arguments to pass to th
 If you run tests without extra positional arguments, you’ll get `_` contents appended:
 
 ```bash
-detox test -c ios.sim.debug
+npx detox test -c ios.sim.debug
 # jest … e2e/sanity-tests
 ```
 
 If you run tests with custom positional arguments, the `_` contents get replaced:
 
 ```bash
-detox test e2e/regression-tests
+npx detox test e2e/regression-tests
 # jest … e2e/regression-tests
 ```
 
@@ -122,7 +122,7 @@ Default: `0`.
 Tells `detox test` to keep re-running the test runner with failed test files until they pass, or the number of repeated attempts exceeds the specified value:
 
 ```bash
-detox test
+npx detox test
 DETOX_CONFIGURATION="…" jest --config e2e/jest.config.js e2e/sanity-tests
 # …
 # There were failing tests in the following files:
@@ -184,7 +184,7 @@ Default: `false`.
 When enabled, tells `detox test` to pass command-line arguments as environment variables to the test runner, e.g.:
 
 ```bash
-detox test -c ios.sim.debug --record-logs all
+npx detox test -c ios.sim.debug --record-logs all
 DETOX_CONFIGURATION=ios.sim.debug DETOX_RECORD_LOGS=all jest …
 ```
 
@@ -327,7 +327,7 @@ All the listed properties vary from mandatory to strongly recommended, and below
 1. `maxWorkers: 1` prevents potential over-allocation of mobile devices according to the default Jest strategy. By default, Jest picks `cpusCount — 1` which is too much (e.g. 6-core laptop would spawn 11 devices). Note that casually you can override it via forwarding command-line argument [`--maxWorkers <N>`](https://jestjs.io/docs/cli#--maxworkersnumstring):
 
    ```bash
-   detox test … --maxWorkers 2
+   npx detox test … --maxWorkers 2
    # … jest … --maxWorkers 2
    ```
 
@@ -420,7 +420,7 @@ Detox relies on test runners to execute tests in parallel.
 If you’re using Jest under the hood, the easiest way is to specify `-w, --maxWorkers`, e.g.:
 
 ```bash
-detox test … --maxWorkers 2
+npx detox test … --maxWorkers 2
 ```
 
 In the other cases, consult your test runner documentation.
@@ -430,7 +430,7 @@ In the other cases, consult your test runner documentation.
 If Detox does not recognize CLI arguments you pass, it forwards them as-is to the underlying test runner, e.g.:
 
 ```bash
-detox test -c ios.sim.debug --key1 value1 --key2
+npx detox test -c ios.sim.debug --key1 value1 --key2
 # DETOX_CONFIGURATION=ios.sim.debug jest --key1 value1 --key2
 #
 # ● Unrecognized CLI Parameters:
@@ -447,7 +447,7 @@ Therefore, if test runner rejects such arguments, it is your responsibility to f
 Since there might be argument clashes between Detox and a test runner, you can use `--` (double dash) to forward the arguments as-is, e.g.:
 
 ```bash
-detox test -c ios.sim.debug -- --help
+npx detox test -c ios.sim.debug -- --help
 # DETOX_CONFIGURATION=ios.sim.debug jest --help
 # Usage: jest [--config=<pathToConfigFile>] [TestPathPattern]
 #

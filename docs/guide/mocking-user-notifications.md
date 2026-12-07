@@ -58,7 +58,7 @@ User notifications are passed as JSON objects to Detox. The JSON object needs to
 
 | Key                 | Required                  | Value Type | Platform      | Description                                                                                                                                                                              |
 | ------------------- | ------------------------- | ---------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trigger`           | Yes                       | Object     | iOS           | The conditions that trigger the delivery of the notification. See the [Triggers section](https://github.com/wix/detox/wiki/User-Notifications-JSON-Format-Documentation#triggers) below. |
+| `trigger`           | Yes                       | Object     | iOS           | The conditions that trigger the delivery of the notification. See the [Triggers section](#triggers-ios-only) below. |
 | `title`             | No                        | String     | iOS           | A short description of the reason for the alert.                                                                                                                                         |
 | `subtitle`          | No                        | String     | iOS           | A secondary description of the reason for the alert.                                                                                                                                     |
 | `body`              | No                        | String     | iOS           | The body of the notification.                                                                                                                                                            |
@@ -124,7 +124,7 @@ const userNotification = {
 
 | Key             | Required | Value Type | Description                                                                                                                                                             |
 | --------------- | -------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `center`        | Yes      | Object     | The center point of the geographic area. See the [Coordinate section](https://github.com/wix/detox/wiki/User-Notifications-JSON-Format-Documentation#coordinate) below. |
+| `center`        | Yes      | Object     | The center point of the geographic area. See the [Coordinate section](#coordinate-ios-only) below. |
 | `radius`        | Yes      | Number     | The radius (measured in meters) that defines the geographic area’s outer boundary.                                                                                      |
 | `notifyOnEntry` | No       | Boolean    | Indicates that notifications are generated upon entry into the region.                                                                                                  |
 | `notifyOnExit`  | No       | Boolean    | Indicates that notifications are generated upon exit from the region.                                                                                                   |
@@ -172,7 +172,7 @@ Note that on Android, data delivered through an intent at runtime, is typically 
 
 #### Examples
 
-1. [Calendar Trigger](https://github.com/wix/detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_calendar_trigger.json)
-1. [Location Trigger](https://github.com/wix/detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_location_trigger.json)
-1. [Time Interval Trigger](https://github.com/wix/detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_timeInterval_trigger.json)
-1. [Push Trigger](https://github.com/wix/detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_push_trigger.json)
+1. [Calendar Trigger](https://github.com/JenSoftNet/Detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_calendar_trigger.json)
+1. [Location Trigger](https://github.com/JenSoftNet/Detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_location_trigger.json)
+1. [Time Interval Trigger](https://github.com/JenSoftNet/Detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_timeInterval_trigger.json)
+1. [Push Trigger](https://github.com/JenSoftNet/Detox/blob/master/detox/ios/DetoxUserNotificationTests/user_notification_push_trigger.json)

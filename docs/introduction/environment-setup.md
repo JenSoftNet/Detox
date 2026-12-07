@@ -57,23 +57,11 @@ example, there is more than one way to install the right Java Development Kit.
 
 ## Detox Prerequisites
 
-To complete the environment setup, you still have 2 steps ahead: installing `detox-cli` and `applesimutils`.
+To complete the environment setup, on macOS you still have to install `applesimutils`.
 
-### 1. Command Line Tools (`detox-cli`)
+Detox commands run from your project directory with `npx detox ...`.
 
-`detox-cli` is merely a script that passes commands through to
-a local Detox executable located at `node_modules/.bin/detox`,
-making it easier to operate Detox from the command line, e.g. `detox test -c ios.sim.debug`.
-
-It should be installed globally, enabling usage of the command line tools outside your npm scripts:
-
-```bash
-npm install detox-cli --global
-```
-
-On the other hand, if you are fine with running Detox commands with `npx detox ...`, you may skip installing `detox-cli`.
-
-### 2. [MacOS Only] `applesimutils`
+### [MacOS Only] `applesimutils`
 
 This tool is **required** by Detox to work with iOS simulators. The recommended way to install
 [`applesimutils`](https://github.com/wix/AppleSimulatorUtils) is via [Homebrew](https://brew.sh):

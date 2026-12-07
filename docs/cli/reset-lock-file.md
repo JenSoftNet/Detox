@@ -1,7 +1,7 @@
 # detox reset-lock-file
 
 ```bash
-detox reset-lock-file
+npx detox reset-lock-file
 ```
 
 Resets Detox lock file. The lock file contains information about busy and free devices, and this way we can ensure no device can be used simultaneously by multiple Detox test sessions.

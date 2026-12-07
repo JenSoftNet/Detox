@@ -26,12 +26,12 @@ test('groups feat/fix commits by platform scope and omits other types', () => {
   assert.match(markdown, /compare\/20\.51\.4\.\.\.[a-f0-9]{40}/);
   assert.match(
     markdown,
-    /## iOS\n\n### Features\n\n- Implement regex support for toHaveText \(\[#4960\]\(https:\/\/github\.com\/wix\/Detox\/pull\/4960\)\) — @contributor/
+    /## iOS\n\n### Features\n\n- Implement regex support for toHaveText \(\[#4960\]\(https:\/\/github\.com\/JenSoftNet\/Detox\/pull\/4960\)\) — @contributor/
   );
   assert.match(markdown, /## Android\n\n### Fixes\n\n- Quote adb device serials \(\[#4950\][^\n]*@dev/);
   assert.match(
     markdown,
-    /## General\n\n### Features\n\n- Accept RegExp for URL blacklist \(\[#4959\][^\n]*\n\n### Fixes\n\n- Allow regex in toHaveText \(\[3{9}\]\(https:\/\/github\.com\/wix\/Detox\/commit\/3{40}\)\)\n- Shared fix/
+    /## General\n\n### Features\n\n- Accept RegExp for URL blacklist \(\[#4959\][^\n]*\n\n### Fixes\n\n- Allow regex in toHaveText \(\[3{9}\]\(https:\/\/github\.com\/JenSoftNet\/Detox\/commit\/3{40}\)\)\n- Shared fix/
   );
   assert.doesNotMatch(markdown, /DetoxSync|explain|package\.json|ascii/i);
   assert.ok(markdown.indexOf('## iOS') < markdown.indexOf('## Android'));

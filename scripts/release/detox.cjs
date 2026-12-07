@@ -6,14 +6,14 @@ const nativeAndroid = (version) => {
 };
 
 module.exports = {
-  repository: 'wix/Detox',
+  repository: 'JenSoftNet/Detox',
   branch: 'master',
   workflow: '.github/workflows/release.yml',
   // Published in this order. All packages share one version; the root package.json
   // only mirrors it and is never published.
   packages: [
     {
-      name: 'detox',
+      name: '@jensoft-net/detox',
       directory: 'detox',
       requiredFiles: (version) => [
         'package.json',
@@ -30,20 +30,15 @@ module.exports = {
         ...nativeAndroid(version),
       ],
     },
-    {
-      name: 'detox-cli',
-      directory: 'detox-cli',
-      requiredFiles: () => ['package.json', 'cli.js'],
-    },
   ],
-  versionFiles: ['package.json', 'detox/package.json', 'detox-cli/package.json'],
+  versionFiles: ['package.json', 'detox/package.json'],
   // Only one docs snapshot per major (e.g. 20.x), refreshed by every stable release.
   documentationVersion: (version, npmTag) =>
     npmTag === 'latest' ? `${version.split('.')[0]}.x` : '',
   prereleaseTags: ['next', 'rc', 'alpha'],
-  // The GitHub status only locates the build; its public Buildkite record is the evidence,
-  // so the account that happens to post statuses does not matter.
-  nativeStatus: 'buildkite/detox',
-  nativePipeline: 'https://buildkite.com/wix-mobile-oss/detox',
+  // Native CI for the fork is not chosen yet. These placeholders match no real status,
+  // so a publishing release fails closed until they name a real Buildkite pipeline.
+  nativeStatus: 'JENSOFT_NATIVE_CI_STATUS',
+  nativePipeline: 'https://buildkite.com/JENSOFT_NATIVE_CI_PIPELINE',
   label: 'release',
 };

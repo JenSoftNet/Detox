@@ -9,7 +9,7 @@ This tool is useful mostly for contributing to the native codebase of Detox, not
 Starts a standalone Detox server.
 
 ```bash
-detox run-server [options]
+npx detox run-server [options]
 ```
 
 | Option                  | Description                                         |

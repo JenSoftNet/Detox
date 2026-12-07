@@ -41,19 +41,19 @@ exports[`Client .execute() should throw even if a non-error object is thrown 1`]
 exports[`Client .execute() should throw on an unsupported result 1`] = `
 "Tried to invoke an action on app, got an unsupported response: {"type":"unsupportedResult","params":{"foo":"bar"}}
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`Client .sendAction() should throw error for actions without isAtomic 1`] = `
 "Action.prototype.isAtomic must be defined for ActionWithoutParams
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`Client .sendAction() should throw error for actions without timeout 1`] = `
 "Action.prototype.timeout getter must be defined for ActionWithoutParams
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`Client on AppNonresponsiveDetected should log a warning 1`] = `
@@ -80,14 +80,14 @@ exports[`Client on unhandled serverError should log a fallback error if the deta
 "DetoxInternalError: Received an empty error message from Detox Server:
 { somethingElse: 0 }
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`Client on unhandled serverError should log a fallback error if the details were empty 2`] = `
 "DetoxInternalError: Received an empty error message from Detox Server:
 { somethingElse: 0, params: {} }
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`Client on unhandled serverError should log an error 1`] = `"TEST ERROR"`;

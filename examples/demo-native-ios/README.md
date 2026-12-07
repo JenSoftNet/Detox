@@ -2,14 +2,14 @@
 
 ## Environment
 
-**IMPORTANT:** Get your environment properly set up, as explained in our [contribution guide](https://wix.github.io/docs/contributing).
+**IMPORTANT:** Get your environment properly set up, as explained in our [contribution guide](https://jensoftnet.github.io/Detox/docs/contributing).
 
 ## Step 1: Build the Demo Project
 
 - Build the demo project
 
   ```sh
-  detox build --configuration ios.sim.release
+  npx detox build --configuration ios.sim.release
   ```
 
 ## Step 2: Run the E2E Tests
@@ -17,7 +17,7 @@
 - Run tests on the demo project
 
   ```sh
-  detox test --configuration ios.sim.release
+  npx detox test --configuration ios.sim.release
   ```
 
 This action will open a new simulator and run the tests on it.

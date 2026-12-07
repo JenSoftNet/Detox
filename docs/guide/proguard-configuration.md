@@ -30,7 +30,7 @@ To fix that, you’d need to return to your app build script:
 
 1. `release` build type is typically the one to have ProGuard enabled.
 1. ProGuard files present by default in React Native projects. Check out [Android docs][ProGuard minification] to get to know more.
-1. Detox-specific [exclude list](https://github.com/wix/Detox/blob/master/detox/android/detox/proguard-rules.pro) for ProGuard.
+1. Detox-specific [exclude list](https://github.com/JenSoftNet/Detox/blob/master/detox/android/detox/proguard-rules.pro) for ProGuard.
 
 :::info
 
@@ -88,7 +88,7 @@ If your app already contains flavors – that makes things a bit trickier, but t
 
 :::
 
-**Last but not least:** If you’re having issue with Detox' ProGuard rules, please report them [here](https://github.com/wix/Detox/issues/new/choose).
+**Last but not least:** If you’re having issue with Detox' ProGuard rules, please report them [here](https://github.com/JenSoftNet/Detox/issues/new/choose).
 
 A special thanks to [@GEllickson-Hover](https://github.com/GEllickson-Hover) for reporting issues related to obfuscation in [#2431](https://github.com/wix/Detox/issues/2431).
 

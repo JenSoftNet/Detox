@@ -4,7 +4,7 @@
 
 Before creating a PR, it's recommended to consult with the Detox collaborators. Request a design review or assistance with planning the tests to ensure alignment with project goals.
 
-Contact us on our [Discord Server] or open an [issue on GitHub].
+Contact us in [GitHub Discussions] or open an [issue on GitHub].
 
 :::
 
@@ -40,5 +40,5 @@ More details on good commit messages can be found [here](https://www.conventiona
 - Provide a clear description of your changes and any necessary context.
 
 [Documentation Changes]: ../documentation.md
-[Discord Server]: https://discord.gg/CkD5QKheF5
-[issue on GitHub]: https://github.com/wix/Detox/issues/new/choose
+[GitHub Discussions]: https://github.com/JenSoftNet/Detox/discussions
+[issue on GitHub]: https://github.com/JenSoftNet/Detox/issues/new/choose

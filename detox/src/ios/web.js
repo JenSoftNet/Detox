@@ -295,7 +295,7 @@ function webElement(invocationManager, xcuitestRunner, emitter, webViewElement, 
 
 function throwWebViewMatcherError(param) {
   const paramDescription = JSON.stringify(param);
-  throw new DetoxRuntimeError(`${paramDescription} is not a Detox web-view matcher. More about web-view matchers here: https://wix.github.io/Detox/docs/api/webviews`);
+  throw new DetoxRuntimeError(`${paramDescription} is not a Detox web-view matcher. More about web-view matchers here: https://jensoftnet.github.io/Detox/docs/api/webviews`);
 }
 
 function webExpect(invocationManager, xcuitestRunner, element) {

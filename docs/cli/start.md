@@ -17,26 +17,26 @@ from the specified [configuration](../config/overview.mdx#config-structure).
 If you have only one configuration, you can simply use:
 
 ```bash
-detox start
+npx detox start
 ```
 
 To choose a specific configuration:
 
 ```bash
 # long alias:
-detox start --configuration yourConfiguration
+npx detox start --configuration yourConfiguration
 # short alias:
-detox start -c yourConfiguration
+npx detox start -c yourConfiguration
 ```
 
 To forward extra arguments to the "start" script, e.g.:
 
 ```bash
-detox start -c yourConfiguration -- --port 8082
+npx detox start -c yourConfiguration -- --port 8082
 ```
 
 To ignore errors from the "start" scripts and continue:
 
 ```bash
-detox start -c yourConfiguration --force
+npx detox start -c yourConfiguration --force
 ```

@@ -10,7 +10,7 @@ class IosSimulatorEnvValidator extends EnvironmentValidatorBase {
 
     if (!this._frameworkPathExists(detoxFrameworkPath)) {
       throw new DetoxRuntimeError(`${detoxFrameworkPath} could not be found, this means either you changed a version of Xcode or Detox postinstall script was unsuccessful.
-        To attempt a fix try running 'detox clean-framework-cache && detox build-framework-cache'`);
+        To attempt a fix try running 'npx detox clean-framework-cache && npx detox build-framework-cache'`);
     }
   }
 

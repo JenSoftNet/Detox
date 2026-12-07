@@ -47,7 +47,7 @@ The native unit tests can also be run in [Android Studio](https://developer.andr
 After changing the native code of Detox iOS, you need to rebuild the Detox framework. This is done when running:
 
 ```bash
-detox build-framework-cache
+npx detox build-framework-cache
 ```
 
 Note that it is only required when you change the native code of Detox, or one of its dependencies (e.g. [DetoxSync]).
@@ -64,7 +64,7 @@ For example, to build the Detox test app for iOS in release mode, run:
 
 ```bash
 cd detox/test
-detox build --configuration ios.sim.release
+npx detox build --configuration ios.sim.release
 ```
 
 ### End-to-End Tests
@@ -75,13 +75,13 @@ For example, to run the end-to-end tests for iOS in release mode, run:
 
 ```bash
 cd detox/test
-detox test --configuration ios.sim.release
+npx detox test --configuration ios.sim.release
 ```
 
 :::note
 
 Mind that on iOS, Detox expects a specific simulator device with a specific name and os version to be available in your Xcode environment.
-The required details are specified in the [detox.config.js](https://github.com/wix/Detox/blob/master/detox/test/e2e/detox.config.js) under `ios.simulator` device configuration (see `type` and `os`). Be sure to [install such a device](https://developer.apple.com/documentation/safari-developer-tools/adding-additional-simulators), beforehand.
+The required details are specified in the [detox.config.js](https://github.com/JenSoftNet/Detox/blob/master/detox/test/e2e/detox.config.js) under `ios.simulator` device configuration (see `type` and `os`). Be sure to [install such a device](https://developer.apple.com/documentation/safari-developer-tools/adding-additional-simulators), beforehand.
 
 :::
 
@@ -89,13 +89,13 @@ To run in Android release mode, run:
 
 ```bash
 cd detox/test
-detox test --configuration android.emu.release
+npx detox test --configuration android.emu.release
 ```
 
 :::note
 
 Mind that on Android, Detox expects a specific AVD with a specific name to be available on your computer.
-The required details are specified in the [detox.config.js](https://github.com/wix/Detox/blob/master/detox/test/e2e/detox.config.js) under `android.emulator` device configuration (see `avdName`).
+The required details are specified in the [detox.config.js](https://github.com/JenSoftNet/Detox/blob/master/detox/test/e2e/detox.config.js) under `android.emulator` device configuration (see `avdName`).
 Be sure to [install such an AVD](https://developer.android.com/studio/run/managing-avds#createavd), beforehand.
 
 :::
@@ -141,10 +141,10 @@ npm run ci:android
 
 Refer to the scripts `scripts/ci.ios.sh` and `scripts/ci.android.sh` to see how we run the tests on our CI.
 
-[test app]: https://github.com/wix/Detox/tree/master/detox/test
+[test app]: https://github.com/JenSoftNet/Detox/tree/master/detox/test
 [DetoxSync]: https://github.com/wix/DetoxSync
 [`detox/test/e2e/detox.config.js`]: https://github.com/wix/Detox/blob/6e87dc13826341dba21ed0a732e5b57efa08e7b5/detox/test/e2e/detox.config.js#L137
 [ESLint]: https://eslint.org/
 [Jest]: https://jestjs.io/
-[`detox/package.json`]: https://github.com/wix/Detox/blob/master/detox/package.json
-[`detox/test/package.json`]: https://github.com/wix/Detox/blob/master/detox/test/package.json
+[`detox/package.json`]: https://github.com/JenSoftNet/Detox/blob/master/detox/package.json
+[`detox/test/package.json`]: https://github.com/JenSoftNet/Detox/blob/master/detox/test/package.json

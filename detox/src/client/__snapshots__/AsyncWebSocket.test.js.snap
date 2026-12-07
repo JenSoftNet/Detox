@@ -3,7 +3,7 @@
 exports[`AsyncWebSocket .close() should throw on a consequent attempt to close the socket 1`] = `
 "Detected an attempt to close an already closing or closed web socket.
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`AsyncWebSocket .close() should throw on a sync socket.close() error 1`] = `
@@ -21,13 +21,13 @@ Error: TestError"
 exports[`AsyncWebSocket .open() should reject if called twice sequentially 1`] = `
 "Cannot open an already open web socket.
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`AsyncWebSocket .open() should reject if called twice simultaneously 1`] = `
 "Cannot open an already opening web socket.
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`AsyncWebSocket .open() should reject on a constructor error 1`] = `
@@ -35,7 +35,7 @@ exports[`AsyncWebSocket .open() should reject on a constructor error 1`] = `
 See the error details below.
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 Error: TestError"
 `;
@@ -50,7 +50,7 @@ exports[`AsyncWebSocket .send() should throw for a closed connection 1`] = `
 "Cannot send a message over the closed web socket. See the payload below:
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 {
   type: 'invoke',

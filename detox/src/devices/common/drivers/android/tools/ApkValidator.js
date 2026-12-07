@@ -1,6 +1,6 @@
 const DetoxRuntimeError = require('../../../../../errors/DetoxRuntimeError');
 
-const setupGuideHint = 'For further assistance, visit the project setup guide (select the Android tabs): https://wix.github.io/Detox/docs/introduction/project-setup';
+const setupGuideHint = 'For further assistance, visit the project setup guide (select the Android tabs): https://jensoftnet.github.io/Detox/docs/introduction/project-setup';
 
 class ApkValidator {
   constructor(aapt) {

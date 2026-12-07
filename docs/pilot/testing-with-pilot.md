@@ -184,4 +184,4 @@ With the `pilot.autopilot` method, you can define the desired goal of your test,
 ## Contributing to Pilot
 
 Contributions are welcome!
-Visit the [Pilot GitHub Repository](https://github.com/wix-incubator/pilot) to open issues or pull requests if they are relevant to the core-library functionality or open a it under [Detox repository](https://github.com/wix/Detox) if it is related to Detox-Pilot integration or if you are not sure where the issue should be opened.
+Visit the [Pilot GitHub Repository](https://github.com/wix-incubator/pilot) to open issues or pull requests if they are relevant to the core-library functionality or open a it under [Detox repository](https://github.com/JenSoftNet/Detox) if it is related to Detox-Pilot integration or if you are not sure where the issue should be opened.

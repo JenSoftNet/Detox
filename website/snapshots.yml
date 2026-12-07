@@ -7,11 +7,11 @@
   execute: document.documentElement.setAttribute("data-theme", "light")
 
 - name: Demo page dark theme
-  url: http://localhost:3000/Detox/docs/next/demo
+  url: http://localhost:3000/Detox/docs/demo
   execute: document.documentElement.setAttribute("data-theme", "dark")
 
 - name: Demo page light theme
-  url: http://localhost:3000/Detox/docs/next/demo
+  url: http://localhost:3000/Detox/docs/demo
   execute: document.documentElement.setAttribute("data-theme", "light")
 
 - name: Blog page dark theme
@@ -21,12 +21,3 @@
 - name: Blog page light theme
   url: http://localhost:3000/Detox/blog
   execute: document.documentElement.setAttribute("data-theme", "light")
-
-- name: Showcase page dark theme
-  url: http://localhost:3000/Detox/showcase?shuffle=disabled
-  execute: document.documentElement.setAttribute("data-theme", "dark")
-
-- name: Showcase page light theme
-  url: http://localhost:3000/Detox/showcase?shuffle=disabled
-  execute: document.documentElement.setAttribute("data-theme", "light")
-

@@ -51,7 +51,7 @@ This can be a result of various reasons. It is generally up to you to debug and 
 
 ### Issue
 
-- **The test runs and at some point the app gets stuck on the same screen / state until the end of the test** - for example, displaying a loader animation. This can be observed directly if Detox is run locally, or otherwise post-factum by checking Detox's [video recording artifact](https://wix.github.io/Detox/docs/config/artifacts/#enabling-artifacts):
+- **The test runs and at some point the app gets stuck on the same screen / state until the end of the test** - for example, displaying a loader animation. This can be observed directly if Detox is run locally, or otherwise post-factum by checking Detox's [video recording artifact](https://jensoftnet.github.io/Detox/docs/config/artifacts/#enabling-artifacts):
   
   ![App loader example](../img/app-loader.jpeg)
   
@@ -76,7 +76,7 @@ This can be a result of various reasons. It is generally up to you to debug and 
     - URL #1: https://example.org/something?id=1337
   ```
 
-- The test failure reason might be associated with time-outs, or you see time-outs in the _device_ (not Detox) log (available as a Detox [test artifact](https://wix.github.io/Detox/docs/config/artifacts/#enabling-artifacts)).
+- The test failure reason might be associated with time-outs, or you see time-outs in the _device_ (not Detox) log (available as a Detox [test artifact](https://jensoftnet.github.io/Detox/docs/config/artifacts/#enabling-artifacts)).
 
 ### Course of action
 
@@ -149,13 +149,13 @@ If you see that your issue cannot be solved via testID replacement or a simple h
 
 If you feel lost, try starting from a working example for sanity.
 
-There are multiple working examples included in this repo, such as [demo-react-native](https://github.com/wix/Detox/tree/master/examples/demo-react-native).
+There are multiple working examples included in this repo, such as [demo-react-native](https://github.com/JenSoftNet/Detox/tree/master/examples/demo-react-native).
 
 First, install, build and make sure the tests are indeed passing. If they are, try comparing this setup with what you have.
 
 ### Take a Look at Past Issues
 
-Before opening a new issue, search the [list of issues](https://github.com/wix/detox/issues?utf8=%E2%9C%93\&q=is%3Aissue) on GitHub. There’s a good chance somebody faced the same problem you are having.
+Before opening a new issue, search the [list of issues](https://github.com/JenSoftNet/Detox/issues?utf8=%E2%9C%93\&q=is%3Aissue) on GitHub. There’s a good chance somebody faced the same problem you are having.
 
 ### How to Open a New Issue
 

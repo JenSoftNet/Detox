@@ -1,5 +1,5 @@
 name: Build release packages
-description: Install, test and build the native artifacts that the detox and detox-cli tarballs contain. Expects plan.json in RELEASE_DIR.
+description: Install, test and build the native artifacts that the detox tarball contains. Expects plan.json in RELEASE_DIR.
 inputs:
   documentation-version:
     description: Docs snapshot to build and validate; empty to skip

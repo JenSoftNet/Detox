@@ -1,7 +1,7 @@
 # detox test
 
 ```bash
-detox test [options] <...testFilePaths>
+npx detox test [options] <...testFilePaths>
 ```
 
 For the most part, `detox test` is a convenience method which converts CLI arguments to environment variables and
@@ -9,7 +9,7 @@ runs a third-party test runner one or multiple times (if `--retries` configured)
 forwarded as-is to the test runner underneath, e.g.:
 
 ```plain text
-detox test -c ios.debug --showConfig
+npx detox test -c ios.debug --showConfig
 ```
 
 gets translated to:
@@ -24,7 +24,7 @@ If there is a name conflict for some option (both the test runner and `detox tes
 name), you can pass it explicitly after the reserved `--` sequence:
 
 ```plain text
-detox test -c ios.debug -- --help
+npx detox test -c ios.debug -- --help
 ↓
 DETOX_CONFIGURATION=ios.debug jest --help
 ```

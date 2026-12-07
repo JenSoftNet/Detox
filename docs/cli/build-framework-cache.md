@@ -1,7 +1,7 @@
 # detox build-framework-cache
 
 ```bash
-detox build-framework-cache
+npx detox build-framework-cache
 ```
 
 **MacOS only.**

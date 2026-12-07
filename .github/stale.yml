@@ -35,7 +35,6 @@ markComment: >
   
   
   
-  For more information on bots in this repository, read [this discussion](https://github.com/wix/Detox/issues/1305).
 
 # Comment to post when removing the stale label.
 # unmarkComment: >
@@ -60,7 +59,6 @@ pulls:
     
     Thank you for your contributions.
     
-    For more information on bots in this repository, read [this discussion](https://github.com/wix/Detox/issues/1305).
 
 # issues:
 #   exemptLabels:

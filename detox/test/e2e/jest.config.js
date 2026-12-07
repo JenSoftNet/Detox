@@ -23,7 +23,7 @@ module.exports = async () => {
         tag: ['e2e', ...config.configurationName.split('.')],
       },
       links: {
-        issue: 'https://github.com/wix/Detox/issues/{{name}}',
+        issue: 'https://github.com/JenSoftNet/Detox/issues/{{name}}',
       },
     },
     environment: async ({ $ }) => ({

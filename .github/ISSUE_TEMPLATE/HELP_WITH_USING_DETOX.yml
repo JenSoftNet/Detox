@@ -1,10 +1,10 @@
 name: "🛟 I Need Help - Approach the Maintainers"
-description: Ask a general how-to question. We recommend asking for help on Discord / Stack-Overflow, first!
+description: Ask a general how-to question. We recommend asking for help in GitHub Discussions / Stack-Overflow, first!
 labels: ["user: need help"]
 body:
   - type: markdown
     attributes:
-      value: If you have issues running Detox or setting it up, please use one of the [bug templates](https://github.com/wix/Detox/issues/new/choose) instead.
+      value: If you have issues running Detox or setting it up, please use one of the [bug templates](https://github.com/JenSoftNet/Detox/issues/new/choose) instead.
   - type: textarea
     id: description
     attributes:

@@ -1,0 +1,25 @@
+name: 'Support Requests'
+
+on:
+  issues:
+    types: [labeled, unlabeled, reopened]
+
+permissions:
+  issues: write
+
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add comment and close issue
+        if: "${{ github.event.action == 'labeled' && contains(github.event.label.name, 'type: question/stack overflow') }}"
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body "This issue appears to be a general usage or support question.
+
+          In order to get help, please either ask a question on Stack Overflow with the [\`detox\`](https://stackoverflow.com/questions/tagged/detox) tag,
+          or simply ask in [GitHub Discussions](https://github.com/JenSoftNet/Detox/discussions).
+
+          **Feel free to post your Stack Overflow question here for more visibility!**"
+          gh issue close ${{ github.event.issue.number }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

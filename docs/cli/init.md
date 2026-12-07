@@ -1,7 +1,7 @@
 # detox init
 
 ```bash
-detox init
+npx detox init
 ```
 
 Creates a few template files in the current project directory to [get you started with Detox](../introduction/project-setup.mdx):

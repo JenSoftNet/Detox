@@ -101,7 +101,7 @@ function systemElement(xcuitestRunner, matcher) {
 
 function throwSystemMatcherError(param) {
   const paramDescription = JSON.stringify(param);
-  throw new DetoxRuntimeError(`${paramDescription} is not a Detox system matcher. More about system matchers here: https://wix.github.io/Detox/docs/api/system`);
+  throw new DetoxRuntimeError(`${paramDescription} is not a Detox system matcher. More about system matchers here: https://jensoftnet.github.io/Detox/docs/api/system`);
 }
 
 function systemExpect(xcuitestRunner, element) {

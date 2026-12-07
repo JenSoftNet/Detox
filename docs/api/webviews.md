@@ -113,7 +113,7 @@ web.element(by.web.xpath('//*[@id="testingh1-1"]'));
 Match elements with the specified `href`.
 
 ```js
-web.element(by.web.href('https://wix.com'));
+web.element(by.web.href('https://example.com'));
 ```
 
 :::note
@@ -127,7 +127,7 @@ You might face issues with this matcher on Android. Check [this GitHub issue](ht
 Match elements that contain the specified `href`.
 
 ```js
-web.element(by.web.hrefContains('wix'));
+web.element(by.web.hrefContains('example'));
 ```
 
 :::note

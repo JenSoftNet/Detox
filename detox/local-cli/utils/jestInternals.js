@@ -42,7 +42,7 @@ function resolveJestDependency(jestLocation, dependencyName) {
       message: `Could not resolve "${dependencyName}" package from the "jest" npm package directory.\n\n` +
         'This means that Detox could not find it in any of the following locations:\n' +
         getNodeModulePaths(jestLocation).map(p => `* ${p}`).join('\n'),
-      hint: 'Consider reporting this as an issue at: https://github.com/wix/Detox/issues'
+      hint: 'Consider reporting this as an issue at: https://github.com/JenSoftNet/Detox/issues'
     });
   }
 
@@ -67,7 +67,7 @@ function resolveJestCliArgs() {
   } catch (e) {
     throw new DetoxRuntimeError({
       message: 'Could not parse CLI arguments supported by "jest-cli" package, see the error below.',
-      hint: 'Consider reporting this as an issue at: https://github.com/wix/Detox/issues',
+      hint: 'Consider reporting this as an issue at: https://github.com/JenSoftNet/Detox/issues',
       debugInfo: e,
     });
   }

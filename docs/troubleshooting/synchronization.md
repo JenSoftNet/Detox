@@ -26,7 +26,7 @@ Detox's synchronization debugging mechanism generates output to Detox's log whic
 Read about Detox's _synchronization debugging mechanism_ in order to understand how to debug your app for unnecessarily busy resources. It can be specified either via the [Detox configuration file](../config/session.mdx#sessiondebugsynchronization-number) or more directly, as a [CLI argument](../cli/test.md#options):
 
 ```js
-detox test --debug-synchronization 5000
+npx detox test --debug-synchronization 5000
 ```
 
 :::

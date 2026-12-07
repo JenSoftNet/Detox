@@ -3,11 +3,11 @@
 exports[`DetoxInternalError .from(message) should wrap the error message  1`] = `
 "DetoxInternalError: Should do better
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;
 
 exports[`DetoxInternalError should append a Report-Issue hint 1`] = `
 "Should do better
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues"
+https://github.com/JenSoftNet/Detox/issues"
 `;

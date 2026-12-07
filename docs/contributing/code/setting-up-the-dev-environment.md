@@ -10,7 +10,7 @@ Please complete our [Introductory environment setup](introduction/environment-se
 
 ## Node.js
 
-We recommend using [`nvm`](https://github.com/nvm-sh/nvm) or [`nvm-windows`](https://github.com/coreybutler/nvm-windows) to manage your Node.js versions. However, you can find our required Node.js version in the [`.nvmrc`](https://github.com/wix/Detox/blob/master/.nvmrc) file and install it using your preferred method or from the [official download page](https://nodejs.org/en/download/).
+We recommend using [`nvm`](https://github.com/nvm-sh/nvm) or [`nvm-windows`](https://github.com/coreybutler/nvm-windows) to manage your Node.js versions. However, you can find our required Node.js version in the [`.nvmrc`](https://github.com/JenSoftNet/Detox/blob/master/.nvmrc) file and install it using your preferred method or from the [official download page](https://nodejs.org/en/download/).
 
 Currently, we require `lts/iron` (Node.js 20.x) for our development environment.
 
@@ -37,7 +37,7 @@ corepack enable
 ### 2. Clone the Repository
 
 ```bash
-git clone git@github.com:wix/Detox.git
+git clone git@github.com:JenSoftNet/Detox.git
 cd Detox
 git submodule update --init --recursive
 ```
@@ -47,19 +47,6 @@ git submodule update --init --recursive
 ```bash
 yarn install
 ```
-
-:::note For Wix Internal Contributors
-
-Set the internal registry before installing:
-
-```bash
-export YARN_NPM_REGISTRY_SERVER="<company's private npm registry>"
-yarn install
-```
-
-You can add this export to your shell profile (`~/.zshrc` or `~/.bashrc`) to make it permanent.
-
-:::
 
 ## Installing Common Dependencies
 
@@ -103,8 +90,8 @@ This updates the relevant `package.json` files and regenerates the lock file.
 |---------|-------------|
 | `yarn install` | Install all dependencies |
 | `yarn workspaces foreach -A run build` | Build all packages |
-| `yarn workspace detox test` | Run detox tests |
-| `yarn workspace detox lint` | Run linting |
+| `yarn workspace @jensoft-net/detox test` | Run detox tests |
+| `yarn workspace @jensoft-net/detox lint` | Run linting |
 
 [react-native-cli]: https://www.npmjs.com/package/react-native-cli
 [Watchman]: https://facebook.github.io/watchman/

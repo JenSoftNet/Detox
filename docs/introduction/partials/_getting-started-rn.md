@@ -12,6 +12,6 @@ the _official_ versions compatibility is provided according to the following:
 
 Although we do not officially support older React Native versions, we do our best to keep Detox compatible with them.
 
-Also, in case of a problem with an unsupported version of React Native, please [submit an issue](https://github.com/wix/Detox/issues/new/choose) or write us in our [Discord server](https://discord.gg/CkD5QKheF5) and we will do our best to help out.
+Also, in case of a problem with an unsupported version of React Native, please [submit an issue](https://github.com/JenSoftNet/Detox/issues/new/choose) or ask in [GitHub Discussions](https://github.com/JenSoftNet/Detox/discussions) and we will do our best to help out.
 
 :::

@@ -46,7 +46,7 @@ Overall the setup for any third party driver is fairly simple.
 1. Run Detox while specifying the name of your new configuration:
 
    ```bash
-   detox test --configuration thirdparty.driver.config
+   npx detox test --configuration thirdparty.driver.config
    ```
 
 ## Writing a New Third-party Driver
@@ -79,7 +79,7 @@ In order to introduce a third-party Driver, there is a set of core classes you m
 - Runtime: The _de facto_ execution of test logic.
 - Matchers: The matching of visible elements and visibility assertion.
 
-To understand the exact contract of these classes, refer to [`examples/demo-plugin/driver.js`](https://github.com/wix/Detox/blob/master/examples/demo-plugin/driver.js) for a dummy implementation, or to [detox-puppeteer](https://github.com/ouihealth/detox-puppeteer) for an actual implementation of such as driver.
+To understand the exact contract of these classes, refer to [`examples/demo-plugin/driver.js`](https://github.com/JenSoftNet/Detox/blob/master/examples/demo-plugin/driver.js) for a dummy implementation, or to [detox-puppeteer](https://github.com/ouihealth/detox-puppeteer) for an actual implementation of such as driver.
 
 Very roughly speaking, this is the expected skeletal implementation:
 

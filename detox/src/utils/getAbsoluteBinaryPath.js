@@ -16,7 +16,7 @@ function getAbsoluteBinaryPath(appPath) {
       message: `Failed to find the app binary at:\n${absPath}`,
       hint: `Make sure that:
 1. You built the app before running tests:
-  detox build -c <your-configuration-name>
+  npx detox build -c <your-configuration-name>
 2. The app binary can be found at the given path.`,
     });
   }

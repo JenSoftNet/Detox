@@ -6,7 +6,7 @@ const path = require('node:path');
 const adapter = require('./detox.cjs');
 const { exec, integrity, validatePackageFiles, verifyReleaseCommit } = require('./artifact.cjs');
 
-const [detox, cli] = adapter.packages;
+const [detox] = adapter.packages;
 const files = detox.requiredFiles('8.9.0');
 const pkg = {
   name: detox.name,
@@ -19,13 +19,6 @@ const pkg = {
 
 test('package checks include entry points, native artifacts, and accidental credentials', () => {
   validatePackageFiles(files, pkg);
-  validatePackageFiles(['package.json', 'cli.js'], {
-    ...pkg,
-    name: cli.name,
-    main: 'cli.js',
-    types: undefined,
-    bin: { detox: './cli.js' },
-  });
   for (const native of ['Detox-ios-framework.tbz', 'Detox-android/com/wix/detox/8.9.0/detox-8.9.0.aar'])
     assert.throws(() => validatePackageFiles(files.filter((f) => f !== native), pkg), /missing/);
   assert.throws(

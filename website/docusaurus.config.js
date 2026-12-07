@@ -6,22 +6,25 @@ const darkCodeTheme = require('prism-react-renderer/themes/dracula');
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: 'Detox',
+  title: 'JenSoft Detox',
   tagline: 'Gray box end-to-end testing and automation framework for React Native apps',
-  url: 'https://wix.github.io',
+  url: 'https://jensoftnet.github.io',
   baseUrl: '/Detox/',
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',
-  favicon: '/img/favicon.ico',
-  organizationName: 'wix',
+  favicon: '/img/favicon.png',
+  organizationName: 'JenSoftNet',
   projectName: 'Detox',
+  themes: [
+    [require.resolve('@easyops-cn/docusaurus-search-local'), { hashed: true, docsDir: '../docs', docsRouteBasePath: 'docs', indexBlog: true }]
+  ],
   plugins: ['docusaurus-plugin-sass',
     ['@docusaurus/plugin-client-redirects',
       {
         redirects: [
           {
             from: '/docs',
-            to: '/docs/next/introduction/getting-started',
+            to: '/docs/introduction/getting-started',
           }
         ]
       }
@@ -32,20 +35,13 @@ const config = {
       '@docusaurus/preset-classic',
       /** @type {import('@docusaurus/preset-classic').Options} */
       ({
-        gtag: {
-          trackingID: 'G-2Z5WTH61Y3',
-          anonymizeIP: true
-        },
-        googleTagManager: {
-          containerId: 'GTM-M58K66V8'
-        },
         blog: {
           path: 'blog',
           // Simple use-case: string editUrl
           // editUrl: 'https://github.com/facebook/docusaurus/edit/main/website/',
           // Advanced use-case: functional editUrl
           editUrl: ({ locale, blogDirPath, blogPath, permalink }) =>
-            `https://github.com/wix/Detox/edit/master/website/${blogDirPath}/${blogPath}`,
+            `https://github.com/JenSoftNet/Detox/edit/master/website/${blogDirPath}/${blogPath}`,
           editLocalizedFiles: false,
           authorsMapPath: 'authors.yml',
           blogTitle: 'Blog',
@@ -63,8 +59,9 @@ const config = {
         docs: {
           path: '../docs',
           sidebarPath: require.resolve('./sidebars.js'),
-          editUrl: 'https://github.com/wix/Detox/edit/master/docs/',
-          docLayoutComponent: '@site/src/components/CustomLayout',
+          editUrl: 'https://github.com/JenSoftNet/Detox/edit/master/docs/',
+          // Until the first release cuts a snapshot, the current docs are v21 rather than "Next"
+          versions: require('./versions.json').length ? {} : { current: { label: 'v21' } },
           remarkPlugins: [[require('@docusaurus/remark-plugin-npm2yarn'), { sync: true }]]
         },
         pages: {
@@ -81,9 +78,9 @@ const config = {
   /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
       navbar: {
-        title: 'Detox',
+        title: 'JenSoft Detox',
         logo: {
-          alt: 'Detox Logo',
+          alt: 'JenSoft',
           src: '/img/logo.png'
         },
         items: [
@@ -111,28 +108,17 @@ const config = {
             position: 'left'
           },
           {
-            to: 'showcase',
-            label: 'Showcase',
-            position: 'left',
-            className: 'header-showcase-link'
-          },
-          {
             type: 'docsVersionDropdown',
             position: 'right',
             dropdownActiveClassDisabled: true
           },
           {
-            href: 'https://github.com/wix/Detox',
+            href: 'https://github.com/JenSoftNet/Detox',
             position: 'right',
             className: 'header-github-link',
             'aria-label': 'GitHub repository'
           }
         ]
-      },
-      algolia: {
-        appId: 'KTM5GBP42S',
-        apiKey: 'd01d9c1bae30c64fa2b9bfbdad9adbfd',
-        indexName: 'detox'
       },
       footer: {
         style: 'light',
@@ -159,7 +145,7 @@ const config = {
               },
               {
                 label: 'Create new issue on Github',
-                href: 'https://github.com/wix/Detox/issues/new/choose'
+                href: 'https://github.com/JenSoftNet/Detox/issues/new/choose'
               }
             ]
           },
@@ -168,15 +154,11 @@ const config = {
             items: [
               {
                 label: 'GitHub',
-                href: 'https://github.com/wix/Detox'
+                href: 'https://github.com/JenSoftNet/Detox'
               },
               {
-                label: 'Twitter',
-                href: 'https://twitter.com/detoxe2e/'
-              },
-              {
-                label: 'Discord',
-                href: 'https://discord.gg/CkD5QKheF5'
+                label: 'Discussions',
+                href: 'https://github.com/JenSoftNet/Detox/discussions'
               }
             ]
           }
@@ -197,13 +179,7 @@ const config = {
         disableSwitch: false,
         respectPrefersColorScheme: false
       }
-    }),
-  scripts: [
-    {
-      src: 'https://platform.twitter.com/widgets.js',
-      async: true
-    }
-  ]
+    })
 };
 
 module.exports = config;

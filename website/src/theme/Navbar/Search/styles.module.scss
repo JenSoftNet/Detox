@@ -2,10 +2,18 @@
   padding: var(--ifm-navbar-item-padding-vertical) var(--ifm-navbar-item-padding-horizontal);
   margin-left: 10px;
 
-  @media (max-width: 768px) {
+  // 996px is where the menu button appears
+  @media (max-width: 996px) {
     padding: 0;
     margin: 0;
 
     right: 64px;
+  }
+
+  // wide enough for the placeholder and the shortcut hint; below 577px the search is an icon
+  @media (min-width: 577px) {
+    :global(.navbar__search-input) {
+      width: 14rem;
+    }
   }
 }

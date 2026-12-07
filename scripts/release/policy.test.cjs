@@ -38,14 +38,14 @@ test('a release is one exact version and cannot regress latest', () => {
   const plan = createPlan(inputs, context, '8.8.9', '8.8.9');
   assert.deepEqual(
     plan.packages.map((pkg) => `${pkg.name}@${pkg.version}:${pkg.npmTag}`),
-    ['detox@8.9.0:latest', 'detox-cli@8.9.0:latest']
+    adapter.packages.map((pkg) => `${pkg.name}@8.9.0:latest`)
   );
   assert.equal(plan.documentationVersion, '8.x');
   assert.throws(() => createPlan({ ...inputs, version: '8.8.9' }, context, '8.8.9', '8.8.9'));
   assert.throws(() => createPlan({ ...inputs, version: '8.9.0-rc.1' }, context, '8.8.9', '8.8.9'));
   assert.throws(() => createPlan({ ...inputs, npmTag: 'other' }, context, '8.8.9', '8.8.9'));
   const rc = createPlan({ ...inputs, version: '9.0.0-rc.1', npmTag: 'rc' }, context, '8.8.9', '8.8.9');
-  assert.equal(rc.packages[1].npmTag, 'rc');
+  assert.equal(rc.packages[0].npmTag, 'rc');
   assert.equal(rc.documentationVersion, '');
   assert.throws(() => createPlan({ ...inputs, npmTag: 'rc' }, context, '8.8.9', '8.8.9'));
 });
@@ -137,7 +137,7 @@ test('native build must be a passed, full pipeline run of the exact commit', () 
 });
 
 test('recovery matches integrity and never chooses a different version', () => {
-  const pkg = { name: 'detox', version: '8.9.0', integrity: 'sha512-same' };
+  const pkg = { name: adapter.packages[0].name, version: '8.9.0', integrity: 'sha512-same' };
   assert.equal(publicationState(pkg, null), 'publish');
   assert.equal(
     publicationState(pkg, {
@@ -163,11 +163,11 @@ test('resume rejects dry-run records, foreign packages, and unsafe artifact path
   const manifest = {
     ...createPlan(inputs, context, '8.8.9', '8.8.9'),
     releaseSha: 'b'.repeat(40),
-    packages: ['detox', 'detox-cli'].map((name) => ({
+    packages: adapter.packages.map(({ name }) => ({
       name,
       version: '8.9.0',
       npmTag: 'latest',
-      filename: `${name}-8.9.0.tgz`,
+      filename: `${name.replace(/^@/, '').replace('/', '-')}-8.9.0.tgz`,
       integrity: `sha512-${Buffer.alloc(64).toString('base64')}`,
     })),
   };
@@ -181,15 +181,9 @@ test('resume rejects dry-run records, foreign packages, and unsafe artifact path
   assert.throws(() =>
     validateManifest({
       ...manifest,
-      packages: [{ ...manifest.packages[0], filename: '../package.tgz' }, manifest.packages[1]],
+      packages: [{ ...manifest.packages[0], filename: '../package.tgz' }],
     })
   );
-  assert.throws(() => validateManifest({ ...manifest, packages: [manifest.packages[0]] }));
-  assert.throws(() =>
-    validateManifest({
-      ...manifest,
-      packages: [manifest.packages[0], { ...manifest.packages[1], version: '8.9.1' }],
-    })
-  );
+  assert.throws(() => validateManifest({ ...manifest, packages: [] }));
   assert.throws(() => validateManifest({ ...manifest, documentationVersion: '../8.x' }));
 });

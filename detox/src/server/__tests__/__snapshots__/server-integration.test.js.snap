@@ -33,7 +33,7 @@ exports[`Detox server integration edge cases .registerSession - calling twice 1`
   },
   "DetoxInternalError: Cannot login the same WebSocket instance twice into the same session.
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues",
+https://github.com/JenSoftNet/Detox/issues",
 ]
 `;
 
@@ -55,7 +55,7 @@ exports[`Detox server integration edge cases attempt to register the same connec
   },
   "DetoxInternalError: Cannot register the same WebSocket instance twice.
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues",
+https://github.com/JenSoftNet/Detox/issues",
 ]
 `;
 
@@ -66,7 +66,7 @@ exports[`Detox server integration edge cases attempt to unregister an unknown co
   },
   "DetoxInternalError: Cannot unregister an unknown WebSocket instance.
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues",
+https://github.com/JenSoftNet/Detox/issues",
 ]
 `;
 
@@ -80,7 +80,7 @@ exports[`Detox server integration edge cases login - empty .params 1`] = `
     "error": [DetoxRuntimeError: Invalid login action received, it has no .params
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 {
   type: 'login'
@@ -100,7 +100,7 @@ exports[`Detox server integration edge cases login - invalid .role 1`] = `
     "error": [DetoxRuntimeError: Invalid login action received, it has invalid .role
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 {
   type: 'login',
@@ -124,7 +124,7 @@ exports[`Detox server integration edge cases login - missing .sessionId 1`] = `
     "error": [DetoxRuntimeError: Invalid login action received, it has no .sessionId
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 {
   type: 'login',
@@ -148,7 +148,7 @@ exports[`Detox server integration edge cases login - non-string .sessionId 1`] =
     "error": [DetoxRuntimeError: Invalid login action received, it has a non-string .sessionId
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 {
   type: 'login',
@@ -176,7 +176,7 @@ exports[`Detox server integration edge cases login twice (as app) 1`] = `
   {
     "error": [DetoxInternalError: Cannot log in twice into the same session (aSession) being "app" already
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues],
+https://github.com/JenSoftNet/Detox/issues],
   },
   "Caught unhandled error:",
 ]
@@ -210,7 +210,7 @@ exports[`Detox server integration edge cases login twice (as tester) + socket se
   {
     "error": [DetoxInternalError: Cannot log in twice into the same session (aSession) being "tester" already
 Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues],
+https://github.com/JenSoftNet/Detox/issues],
   },
   "Caught unhandled error:",
 ]
@@ -226,7 +226,7 @@ exports[`Detox server integration edge cases on(message) - malformed data 1`] = 
     "error": [DetoxRuntimeError: The payload received is not a valid JSON.
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues],
+https://github.com/JenSoftNet/Detox/issues],
   },
   "Caught unhandled error:",
 ]
@@ -242,7 +242,7 @@ exports[`Detox server integration edge cases on(message) - no .type 1`] = `
     "error": [DetoxRuntimeError: Cannot process an action without a type.
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 {
   some: 'message'
@@ -262,7 +262,7 @@ exports[`Detox server integration edge cases receiving an action before we login
     "error": [DetoxRuntimeError: Action dispatched too early, there is no session to use:
 
 HINT: Please report this issue on our GitHub tracker:
-https://github.com/wix/Detox/issues
+https://github.com/JenSoftNet/Detox/issues
 
 {
   type: 'reloadReactNative',

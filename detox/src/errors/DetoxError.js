@@ -13,7 +13,7 @@ class DetoxError extends Error {
   }
 
   static get reportIssue() {
-    return 'Please report this issue on our GitHub tracker:\nhttps://github.com/wix/Detox/issues';
+    return 'Please report this issue on our GitHub tracker:\nhttps://github.com/JenSoftNet/Detox/issues';
   }
 
   static get reportIssueIfJest() {

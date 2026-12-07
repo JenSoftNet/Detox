@@ -1,7 +1,7 @@
 # detox rebuild-framework-cache
 
 ```bash
-detox rebuild-framework-cache
+npx detox rebuild-framework-cache
 ```
 
 **MacOS only.**

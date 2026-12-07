@@ -1,7 +1,7 @@
 # detox clean-framework-cache
 
 ```bash
-detox clean-framework-cache
+npx detox clean-framework-cache
 ```
 
 **MacOS only.**

@@ -32,7 +32,7 @@ Enable it via `--repl` CLI argument and add `await detox.REPL()` in test code.
 Start by running Detox using the Detox CLI alongside the inspection argument (`--inspect-brk`) and the file in which the test resides. For example:
 
 ```bash
-detox test --inspect-brk -c android.emu.debug e2e/starter.test.js
+npx detox test --inspect-brk -c android.emu.debug e2e/starter.test.js
 ```
 
 You will see Detox starts and these logs:
@@ -157,12 +157,12 @@ Usually, you would want to focus on a specific test suite to save time, e.g.:
 <Tabs groupId="mobileOs">
   <TabItem value="iOS" label="iOS">
     <CodeBlock language="sh">
-      detox test -c ios.manual e2e/someSuite.test.js
+      npx detox test -c ios.manual e2e/someSuite.test.js
     </CodeBlock>
   </TabItem>
   <TabItem value="Android" label="Android">
     <CodeBlock language="sh">
-      detox test -c android.manual e2e/someSuite.test.js
+      npx detox test -c android.manual e2e/someSuite.test.js
     </CodeBlock>
   </TabItem>
 </Tabs>

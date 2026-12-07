@@ -7,7 +7,7 @@
     "detox-server": "detox run-server"
   },
   "devDependencies": {
-    "detox": "workspace:*"
+    "detox": "workspace:detox"
   },
   "detox": {}
 }

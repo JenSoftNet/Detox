@@ -17,37 +17,18 @@
   &__link-item {
     .footer__col_more & {
       display: inline;
-      padding-left: 30px;
       background-repeat: no-repeat;
     }
 
     &_git-hub {
+      padding-left: 30px;
+
       [data-theme='light'] & {
         background-image: url(@site/static/img/showcase/gh-footer-light.svg);
       }
 
       [data-theme='dark'] & {
         background-image: url(@site/static/img/showcase/gh-footer-dark.svg);
-      }
-    }
-
-    &_twitter {
-      [data-theme='light'] & {
-        background-image: url(@site/static/img/showcase/twitter-footer-light.svg);
-      }
-
-      [data-theme='dark'] & {
-        background-image: url(@site/static/img/showcase/twitter-footer-dark.svg);
-      }
-    }
-
-    &_discord {
-      [data-theme='light'] & {
-        background-image: url(@site/static/img/showcase/discord-footer-light.svg);
-      }
-
-      [data-theme='dark'] & {
-        background-image: url(@site/static/img/showcase/discord-footer-dark.svg);
       }
     }
   }

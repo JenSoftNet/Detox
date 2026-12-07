@@ -1,5 +1,3 @@
-const axios = require('axios');
-const WixPromptHandler = require("./WixPromptHandler");
 const { isRNNewArch } = require('../../../src/utils/rn-consts/rn-consts');
 
 describe.skipIfCI = (title, fn) => {
@@ -15,35 +13,7 @@ describe.skipIfNewArchOnIOS = (title, fn) => {
   return describe(title, fn);
 };
 
+// Pilot suites need a PromptHandler (an LLM service) of our own; skipped until we have one.
 describe.forPilot = (description, fn) => {
-  return describe.skipIfCI(':ios: Pilot', () => {
-    describe(description, () => {
-      beforeAll(async () => {
-        if (!await _checkVpnStatus()) {
-          console.warn('Cannot access the LLM service without Wix BO environment. Relying on cached responses only.');
-        }
-        try {
-          await pilot.init(new WixPromptHandler());
-        } catch (error) {
-          if (error.message.includes('Pilot has already been initialized')) {
-            // Ignore already initialized error
-          } else {
-            throw error;
-          }
-        }
-      });
-
-      fn();
-    });
-  });
-};
-
-const _checkVpnStatus = async () => {
-  try {
-    const response = await axios.get('https://bo.wix.com/_serverless/expert-toolkit/checkVpn');
-    return response.data.enabled === true;
-  } catch (error) {
-    console.error('Error checking VPN status:', error.message);
-    return false;
-  }
+  return describe.skip(`:ios: Pilot ${description}`, fn);
 };

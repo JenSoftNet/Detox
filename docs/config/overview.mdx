@@ -3,7 +3,7 @@
 :::info
 
 If you prefer to read TypeScript files instead of docs, feel free to browse through
-[the typings file](https://github.com/wix/Detox/blob/master/detox/index.d.ts) provided by Detox.
+[the typings file](https://github.com/JenSoftNet/Detox/blob/master/detox/index.d.ts) provided by Detox.
 
 :::
 
@@ -60,7 +60,7 @@ module.exports = {
 Configuration names serve as an entry point, when you want to run Detox tests:
 
 ```bash
-detox test -c 'device1+app1'
+npx detox test -c 'device1+app1'
 ```
 
 When Detox starts, it picks the specified configuration and resolves its aliases to the device and
@@ -230,7 +230,7 @@ order: grandparent ← parent ← child.
 As you might have noticed, you always have to pass `-c <configuration name>` argument when running Detox tests:
 
 ```bash
-detox test -c ios.sim.debug
+npx detox test -c ios.sim.debug
 ```
 
 Technically this is not true. You can omit the configuration name if:
