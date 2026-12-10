@@ -23,6 +23,7 @@ import { requestScope, type RequestTrace } from '../request-scope';
 import { serverLog } from '../log-sink';
 import { DetoxServerImpl } from '../DetoxServerImpl';
 import type { DetoxServerPeer } from '../DetoxServerPeer';
+import type { DriverBootArgs } from '../driver';
 import type { SimulatorOps, TerminateAppArgs } from '@detox-remote/driver-ios';
 import { iosHost, type IosHost } from './_ios-harness';
 
@@ -274,7 +275,12 @@ async function makeServer(options: ServerOptions = {}) {
   ] as DeviceInfo[];
   const simulatorOps = {
     list: async () => devices,
-    boot: async () => !options.alreadyBooted,
+    // A physical boot reports its start, as the real ops do.
+    boot: async ({ onBootStart }: DriverBootArgs) => {
+      if (options.alreadyBooted) return false;
+      onBootStart?.();
+      return true;
+    },
     shutdown: async () => true,
     openUrl: async () => undefined,
     terminate: async (args: TerminateAppArgs) => {
