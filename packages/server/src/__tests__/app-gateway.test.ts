@@ -463,6 +463,48 @@ describe('the launch handshake', () => {
     expect(order).toEqual(['launch', 'launch']);
   });
 
+  /**
+   * A wipe cancelled after its shutdown leaves the device cold under a live
+   * allocation (spec 005), and its gateway closed with it. The next launch
+   * boots the device first and launches on the fresh gateway.
+   */
+  it('boots a device left cold by a cancelled wipe before the next launch', async () => {
+    const order: string[] = [];
+    const physical: string[] = [];
+    const controller = new AbortController();
+    let releaseErase!: () => void;
+    const server = await makeServer({
+      onLaunch: (url, bundleId) => {
+        order.push('launch');
+        dialApp(url, bundleId);
+      },
+      onTerminate: () => order.push('terminate'),
+      eraseGate: new Promise<void>((resolve) => {
+        releaseErase = resolve;
+      }),
+      trace: physical,
+      launchReadyTimeoutMs: 1_000,
+    });
+    const allocation = await server.allocate({ type: 'ios.simulator' }, {});
+    await server.launchApp({ allocationId: allocation.allocationId, appId: 'com.example.app' }, {});
+
+    const wiping = server.resetContentAndSettings(
+      { allocationId: allocation.allocationId },
+      { signal: controller.signal },
+    );
+    // The caller gives up mid-erase: the wipe waits the erase out and leaves the device cold.
+    await vi.waitFor(() => expect(physical).toEqual(['erase']));
+    controller.abort(new Error('the test timed out'));
+    releaseErase();
+    await expect(wiping).rejects.toMatchObject({ name: 'AbortError' });
+
+    await expect(
+      server.launchApp({ allocationId: allocation.allocationId, appId: 'com.example.app' }, {}),
+    ).resolves.toMatchObject({ pid: 4242 });
+    // The boot is physical, so the relaunch skips terminate-first as well.
+    expect(order).toEqual(['launch', 'launch']);
+  });
+
   it('a warm handoff still terminates first — the previous holder may have left the app running', async () => {
     const order: string[] = [];
     const server = await makeServer({

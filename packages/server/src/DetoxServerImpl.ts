@@ -904,6 +904,20 @@ export class DetoxServerImpl {
     // Validation precedes every side effect (spec 006).
     this._validateLaunchParams(params);
     const sessionId = lease.composeSessionId ? lease.composeSessionId(bundleId) : bundleId;
+    // The device went down under this allocation (a cancelled wipe, an explicit
+    // shutdown, a simulator crash): its gateway closed with it. The launch boots
+    // it back and runs on the fresh gateway.
+    if (lease.apps.closed && typeof lease.boot === 'function') {
+      this._say(ctx, 'info', '[server] launchApp — booting', deviceId, 'first: the device is down');
+      const boot = this._bootNarration(ctx, () => deviceId);
+      try {
+        await lease.boot({ signal: ctx.signal, onBootStart: boot.onBootStart });
+        boot.end(true);
+      } catch (err) {
+        boot.end(false);
+        throw this._noteUnknownState(allocation, err);
+      }
+    }
     const gateway = lease.apps;
 
     const notificationJson =

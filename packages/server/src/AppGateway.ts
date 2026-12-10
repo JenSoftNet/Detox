@@ -636,6 +636,11 @@ export class AppGateway {
     return `ws://${authority}:${String(port)}`;
   }
 
+  /** Closed with its device: the device went down since its last boot. */
+  get closed(): boolean {
+    return this._closed;
+  }
+
   /** The live session under `sessionId`, ready or not; `undefined` when none is connected. */
   live(sessionId: string): AppSession | undefined {
     return this._live.get(sessionId);
