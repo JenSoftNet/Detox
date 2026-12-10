@@ -45,7 +45,8 @@ jobs:
   prepare:
     if: github.repository == 'JenSoftNet/Detox' && github.ref == 'refs/heads/master'
     # The detox tarball ships Xcode-built iOS artifacts; only publishing runs on Linux.
-    runs-on: macos-15
+    # A repository variable may point this at a self-hosted Mac, e.g. ["self-hosted","m1max-build"].
+    runs-on: ${{ vars.MACOS_RUNNER && fromJSON(vars.MACOS_RUNNER) || 'macos-15' }}
     timeout-minutes: 120
     permissions:
       contents: read
@@ -92,6 +93,7 @@ jobs:
         if: inputs.operation != 'resume'
         with:
           documentation-version: ${{ steps.plan.outputs.documentation_version }}
+          developer-dir: ${{ vars.MACOS_DEVELOPER_DIR }}
       - name: Pack and record immutable release inputs
         if: inputs.operation != 'resume'
         run: node scripts/release/index.cjs prepare-artifact
