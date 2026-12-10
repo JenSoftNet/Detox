@@ -31,7 +31,7 @@ async function nativeCI(github, sha) {
   const run = assertNativeCI(runs, sha);
   const { jobs } = await github.request('GET', `${prefix}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`);
   const job = assertNativeJob(jobs, sha);
-  return { run: run.html_url, job: job.html_url };
+  return { id: run.id, run: run.html_url, job: job.html_url };
 }
 
 async function checkSourceRun(github, runId) {

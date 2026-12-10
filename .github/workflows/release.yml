@@ -44,10 +44,9 @@ env:
 jobs:
   prepare:
     if: github.repository == 'JenSoftNet/Detox' && github.ref == 'refs/heads/master'
-    # The detox tarball ships Xcode-built iOS artifacts; only publishing runs on Linux.
-    # A repository variable may point this at a self-hosted Mac, e.g. ["self-hosted","m1max-build"].
-    runs-on: ${{ vars.MACOS_RUNNER && fromJSON(vars.MACOS_RUNNER) || 'macos-15' }}
-    timeout-minutes: 120
+    # The iOS artifacts come from the farm run that gates the release, so no Mac is needed here.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read
@@ -89,11 +88,17 @@ jobs:
         if: inputs.operation != 'resume'
         id: plan
         run: node scripts/release/index.cjs plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: inputs.operation != 'resume' && steps.plan.outputs.native_run_id != ''
+        with:
+          name: ios-framework
+          run-id: ${{ steps.plan.outputs.native_run_id }}
+          github-token: ${{ github.token }}
+          path: detox
       - uses: ./.github/actions/build-release-packages
         if: inputs.operation != 'resume'
         with:
           documentation-version: ${{ steps.plan.outputs.documentation_version }}
-          developer-dir: ${{ vars.MACOS_DEVELOPER_DIR }}
       - name: Pack and record immutable release inputs
         if: inputs.operation != 'resume'
         run: node scripts/release/index.cjs prepare-artifact

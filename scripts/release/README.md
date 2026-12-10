@@ -10,10 +10,11 @@ Detox-specific policy lives in `detox.cjs`, so the two copies can later be compa
 
 ## Flow
 
-1. **Prepare** (`macos-15`): checks that the actor is an admin, plans the version, and requires the farm e2e job to have passed on the exact source commit.
+1. **Prepare** (Linux): checks that the actor is an admin, plans the version, and requires the farm e2e job to have passed on the exact source commit.
    The newest completed `farm-e2e.yml` run of that commit on `master` (push or manual) governs, and its farm job must have passed, not been skipped.
    Then it installs locked dependencies, sets the version in the root and `detox` manifests, refreshes the `<major>.x` docs snapshot (stable releases only), and runs lint and unit tests.
-   Finally, it builds `Detox-ios-*.tbz` and `Detox-android/`, creates a local release commit, packs the tarball, validates their contents, and uploads everything as one artifact.
+   It takes `Detox-ios-*.tbz` from that farm run, the files the e2e tests ran on, and builds the JS and type files.
+   Finally, it creates a local release commit, packs the tarball, validates their contents, and uploads everything as one artifact.
    A dry run stops here.
 2. **Record**: pushes the release commit to `ci/update-version-<version>`.
 3. **Publish** (`ubuntu-24.04`, `id-token: write`): publishes the saved tarballs in order, without installing or rebuilding anything.

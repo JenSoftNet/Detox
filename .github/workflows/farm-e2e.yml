@@ -62,8 +62,9 @@ jobs:
         with:
           path: detox/test/ios/build/Build/Products/Release-iphonesimulator/example.app
           key: test-app-${{ runner.arch }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
+      # Only the test app build needs Node: React Native bundles its JS in the Xcode build.
       - name: Install dependencies
-        if: steps.app.outputs.cache-hit != 'true' || steps.fw.outputs.cache-hit != 'true'
+        if: steps.app.outputs.cache-hit != 'true'
         run: corepack enable && yarn workspaces focus $JS_WORKSPACES detox-test && yarn build
         env:
           DETOX_DISABLE_POSTINSTALL: true
