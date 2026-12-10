@@ -67,6 +67,4 @@ Artifacts are kept for 90 days.
 node --test scripts/release/*.test.cjs
 ```
 
-The `Release prepare check` workflow runs on pull requests that touch release or native build files.
-It uses the same build steps as the Release workflow (`.github/actions/build-release-packages`) under a throwaway version, then packs and validates the tarball and uploads it for 3 days.
-It publishes nothing and does not check authorization, native CI or the release commit; a Release dry run on `master` covers those.
+To check changes to the release workflow or `.github/actions/build-release-packages`, run the Release workflow with `operation=dry-run` on `master`.
