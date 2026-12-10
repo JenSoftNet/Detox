@@ -25,13 +25,19 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: corepack enable
-      - name: Install and build
-        working-directory: ./website
+      - name: Security check (npq)
+        continue-on-error: true
+        run: npx npq install --immutable --dry-run
         env:
           NPQ_PKG_MGR: yarn
-        run: |
-          yes | npx npq install
-          yarn build
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          DETOX_DISABLE_POD_INSTALL: true
+          DETOX_DISABLE_POSTINSTALL: true
+      - name: Build
+        working-directory: ./website
+        run: yarn build
   gh-pages:
     if: github.event_name != 'pull_request'
     permissions:
@@ -49,13 +55,19 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: corepack enable
-      - name: Install and build
-        working-directory: ./website
+      - name: Security check (npq)
+        continue-on-error: true
+        run: npx npq install --immutable --dry-run
         env:
           NPQ_PKG_MGR: yarn
-        run: |
-          yes | npx npq install
-          yarn build
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          DETOX_DISABLE_POD_INSTALL: true
+          DETOX_DISABLE_POSTINSTALL: true
+      - name: Build
+        working-directory: ./website
+        run: yarn build
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: website/build

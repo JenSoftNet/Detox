@@ -16,7 +16,6 @@ const { exec, integrity, pack, readManifest, verifyReleaseCommit } = require('./
 const { renderNotes } = require('./notes.cjs');
 const { publishPackages, waitUntilVisible } = require('./publication.cjs');
 
-const yarn = path.resolve('.yarn/releases/yarn-4.12.0.cjs');
 const directory = path.resolve(process.env.RELEASE_DIR || '.release-artifacts');
 const context = {
   repository: process.env.GITHUB_REPOSITORY,
@@ -162,7 +161,7 @@ function setVersion() {
       'website/versions.json',
       versions.filter((item) => item !== docs)
     );
-    exec(process.execPath, [yarn, 'workspace', 'website', 'docusaurus', 'docs:version', docs], {
+    exec('corepack', ['yarn', 'workspace', 'website', 'docusaurus', 'docs:version', docs], {
       stdio: 'inherit',
     });
   }

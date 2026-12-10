@@ -39,7 +39,6 @@ corepack enable
 ```bash
 git clone git@github.com:JenSoftNet/Detox.git
 cd Detox
-git submodule update --init --recursive
 ```
 
 ### 3. Install Dependencies

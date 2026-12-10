@@ -1,5 +1,5 @@
 name: Build release packages
-description: Install, test and build the native artifacts that the detox tarball contains. Expects plan.json in RELEASE_DIR.
+description: Install, test and build the iOS artifacts that the detox tarball contains. Expects plan.json in RELEASE_DIR.
 inputs:
   documentation-version:
     description: Docs snapshot to build and validate; empty to skip
@@ -15,17 +15,19 @@ runs:
       env:
         DETOX_DISABLE_POSTINSTALL: true
         DETOX_DISABLE_POD_INSTALL: true
-      run: node .yarn/releases/yarn-4.12.0.cjs install --immutable
+      run: |
+        corepack enable
+        yarn install --immutable
     - name: Set version and generate documentation for stable releases
       shell: bash
       run: node scripts/release/index.cjs set-version
     - name: Test
       shell: bash
-      working-directory: detox
       run: |
-        node ../.yarn/releases/yarn-4.12.0.cjs lint
-        node ../.yarn/releases/yarn-4.12.0.cjs unit
-        node --test ../scripts/release/*.test.cjs
+        yarn lint
+        yarn typecheck
+        yarn test
+        node --test scripts/release/*.test.cjs
     - name: Select Xcode
       shell: bash
       env:
@@ -37,15 +39,7 @@ runs:
       shell: bash
       working-directory: detox
       run: scripts/pack_ios.sh
-    - name: Build Android artifacts
-      shell: bash
-      working-directory: detox/android
-      # The env context only holds workflow-defined variables, not the runner image's.
-      run: |
-        : "${JAVA_HOME_17_arm64:?Java 17 is not available on this runner}"
-        export JAVA_HOME="$JAVA_HOME_17_arm64"
-        ./gradlew clean detox:publish -Dversion="$(node -p "require('../package.json').version")"
     - name: Validate versioned documentation
       if: inputs.documentation-version != ''
       shell: bash
-      run: node .yarn/releases/yarn-4.12.0.cjs workspace website build
+      run: yarn workspace website build

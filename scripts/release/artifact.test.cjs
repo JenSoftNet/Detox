@@ -19,12 +19,8 @@ const pkg = {
 
 test('package checks include entry points, native artifacts, and accidental credentials', () => {
   validatePackageFiles(files, pkg);
-  for (const native of ['Detox-ios-framework.tbz', 'Detox-android/com/wix/detox/8.9.0/detox-8.9.0.aar'])
+  for (const native of ['Detox-ios-framework.tbz', 'dist/index.js'])
     assert.throws(() => validatePackageFiles(files.filter((f) => f !== native), pkg), /missing/);
-  assert.throws(
-    () => validatePackageFiles(files, { ...pkg, version: '8.9.1' }),
-    /missing Detox-android/
-  );
   assert.throws(
     () => validatePackageFiles(files, { ...pkg, types: './missing.d.ts' }),
     /Unresolvable/

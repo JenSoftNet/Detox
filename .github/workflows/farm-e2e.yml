@@ -1,0 +1,221 @@
+name: Farm e2e (iOS)
+
+# Each job builds what its platform can; `pack` assembles the one tarball;
+# `farm-e2e` deploys that tarball to the m1max farm node and runs the suite
+# against it over the tailnet. See scripts/farm/deploy.sh and the server's
+# FarmConfig for the deploy contract.
+
+# A pull request runs once (pull_request); a push runs only on master, so the
+# same commit never queues twice for the one farm.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      e2e_tests:
+        description: 'Test path patterns for detox test (e2e/ = the whole suite)'
+        default: 'e2e/01.sanity.test.js'
+        required: false
+
+# A new commit in a pull request cancels the run of its previous commit.
+# Runs of different pull requests and of master do not cancel each other here.
+concurrency:
+  group: farm-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Only the workspaces a job needs (yarn workspaces focus): never website or examples/*.
+  # `root` carries the build tools (esbuild, typescript).
+  JS_WORKSPACES: root @jensoft-net/detox detox-compat @detox-remote/cli @detox-remote/core @detox-remote/driver-ios @detox-remote/perfetto @detox-remote/protocol detox-relay @detox-remote/server
+
+jobs:
+  macos-native:
+    name: iOS framework + test app
+    # A repository variable may point this at a self-hosted Mac, e.g. ["self-hosted","m1max-build"].
+    # Pull requests from forks always get a GitHub-hosted Mac.
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.MACOS_RUNNER && fromJSON(vars.MACOS_RUNNER) || 'macos-26' }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
+        with:
+          node-version-file: '.nvmrc'
+      - name: Select Xcode
+        env:
+          XCODE_DIR: ${{ vars.MACOS_DEVELOPER_DIR }}
+        run: |
+          [ -z "$XCODE_DIR" ] || echo "DEVELOPER_DIR=$XCODE_DIR" >> "$GITHUB_ENV"
+          [ -z "$XCODE_DIR" ] || export DEVELOPER_DIR="$XCODE_DIR"
+          xcodebuild -version
+      - name: Cache iOS framework
+        id: fw
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: detox/Detox-ios-*.tbz
+          key: ios-fw-${{ runner.arch }}-${{ hashFiles('detox/ios/**', 'detox/scripts/*ios*.sh') }}
+      - name: Cache test app
+        id: app
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: detox/test/ios/build/Build/Products/Release-iphonesimulator/example.app
+          key: test-app-${{ runner.arch }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
+      - name: Install dependencies
+        if: steps.app.outputs.cache-hit != 'true' || steps.fw.outputs.cache-hit != 'true'
+        run: corepack enable && yarn workspaces focus $JS_WORKSPACES detox-test && yarn build
+        env:
+          DETOX_DISABLE_POSTINSTALL: true
+      - name: Build iOS framework
+        if: steps.fw.outputs.cache-hit != 'true'
+        working-directory: detox
+        run: scripts/pack_ios.sh
+      - name: Build test app
+        if: steps.app.outputs.cache-hit != 'true'
+        working-directory: detox/test
+        run: yarn build:ios
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-framework
+          path: detox/Detox-ios-*.tbz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-app
+          path: detox/test/ios/build/Build/Products/Release-iphonesimulator/
+          if-no-files-found: error
+
+  linux-js:
+    name: JS bundles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
+        with:
+          node-version-file: '.nvmrc'
+      - name: Cache yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ github.job }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ github.job }}-
+      - run: corepack enable && yarn workspaces focus $JS_WORKSPACES
+        env:
+          DETOX_DISABLE_POD_INSTALL: true
+          DETOX_DISABLE_POSTINSTALL: true
+      - run: yarn build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: detox-dist
+          path: detox/dist/
+          if-no-files-found: error
+
+  pack:
+    name: Pack
+    needs: [macos-native, linux-js]
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
+        with:
+          node-version-file: '.nvmrc'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: detox-dist
+          path: detox/dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ios-framework
+          path: detox
+      - id: pack
+        working-directory: detox
+        run: |
+          npm pack --ignore-scripts
+          node scripts/check_ios_framework.js
+          tgz=$(ls *.tgz)
+          echo "sha256=$(sha256sum "$tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: detox-tarball
+          path: detox/*.tgz
+          if-no-files-found: error
+
+  farm-e2e:
+    name: e2e on the m1max farm
+    needs: [pack]
+    runs-on: ubuntu-latest
+    environment: m1max-farm
+    # One run at a time on the farm: a deploy drains the server, which would fail a suite in flight.
+    concurrency:
+      group: m1max-farm
+      cancel-in-progress: false
+    # Never from a fork: forks get no OIDC token anyway, this makes it explicit.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      FARM_URL: http://100.103.34.36:8765
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
+        with:
+          node-version-file: '.nvmrc'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: detox-tarball
+          path: farm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: detox-dist
+          path: detox/dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-app
+          path: detox/test/ios/build/Build/Products/Release-iphonesimulator
+      # Third-party install scripts run before this runner joins the tailnet.
+      - name: Cache yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ github.job }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-${{ github.job }}-
+      - run: corepack enable && yarn workspaces focus detox-test
+        env:
+          DETOX_DISABLE_POD_INSTALL: true
+          DETOX_DISABLE_POSTINSTALL: true
+      - name: Join the tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_OIDC_CLIENT_ID }}
+          audience: ${{ vars.TS_OIDC_AUDIENCE }}
+          tags: tag:ci
+      - name: Deploy the tarball to the farm
+        run: scripts/farm/deploy.sh farm/*.tgz
+        env:
+          DETOX_SERVER_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
+      - name: e2e
+        working-directory: detox/test
+        timeout-minutes: 150
+        # Push and PR runs: sanity only. A manual run may pick any files; empty means all.
+        # (Chosen in shell: in a ${{ }} expression an empty input is falsy and would fall back.)
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then tests=$E2E_TESTS; else tests=e2e/01.sanity.test.js; fi
+          yarn detox test -c ios.sim.release $tests --json --outputFile=e2e-results.json
+        env:
+          CI: true
+          EVENT: ${{ github.event_name }}
+          E2E_TESTS: ${{ inputs.e2e_tests }}
+          DETOX_CLIENT_SERVER: ws://100.103.34.36:8765
+          DETOX_CLIENT_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-artifacts
+          path: |
+            detox/test/artifacts/
+            detox/test/e2e-results.json
+          if-no-files-found: ignore

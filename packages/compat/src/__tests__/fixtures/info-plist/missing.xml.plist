@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>CFBundleIdentifier</string>
+	<key>Nested</key>
+	<dict>
+		<key>CFBundleIdentifier</key>
+		<string>com.example.only-nested</string>
+	</dict>
+</dict>
+</plist>

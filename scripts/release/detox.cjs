@@ -1,10 +1,5 @@
 // Repository policy is separate from the release state machine. Other repositories
 // must supply their own package/version/build policy before reusing the runner.
-const nativeAndroid = (version) => {
-  const prefix = `Detox-android/com/wix/detox/${version}/detox-${version}`;
-  return [`${prefix}.aar`, `${prefix}.pom`, `${prefix}-sources.jar`];
-};
-
 module.exports = {
   repository: 'JenSoftNet/Detox',
   branch: 'master',
@@ -15,19 +10,24 @@ module.exports = {
     {
       name: '@jensoft-net/detox',
       directory: 'detox',
-      requiredFiles: (version) => [
+      // Detox 21: iOS simulators only, so no Android artifacts are required.
+      requiredFiles: () => [
         'package.json',
         'README.md',
         'LICENSE',
         'index.js',
         'index.d.ts',
+        'client.js',
+        'server.js',
         'local-cli/cli.js',
+        'dist/index.js',
+        'dist/client.js',
+        'dist/server.js',
+        'dist/cli/detox.js',
         'scripts/postinstall.js',
-        'android/build.gradle',
         'Detox-ios-src.tbz',
         'Detox-ios-framework.tbz',
         'Detox-ios-xcuitest.tbz',
-        ...nativeAndroid(version),
       ],
     },
   ],
