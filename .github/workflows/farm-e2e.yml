@@ -35,6 +35,8 @@ env:
 jobs:
   macos-native:
     name: iOS framework + test app
+    # The version PR of a release changes only version strings: CI passed on its source commit.
+    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
     # A repository variable may point this at a self-hosted Mac, e.g. ["self-hosted","m1max-build"].
     # Pull requests from forks always get a GitHub-hosted Mac.
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.MACOS_RUNNER && fromJSON(vars.MACOS_RUNNER) || 'macos-26' }}
@@ -88,6 +90,7 @@ jobs:
 
   linux-js:
     name: JS bundles
+    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8

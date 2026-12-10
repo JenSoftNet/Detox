@@ -27,7 +27,8 @@ concurrency:
 
 jobs:
   prepare:
-    if: github.repository == 'JenSoftNet/Detox'
+    # The version PR of a release changes only version strings: CI passed on its source commit.
+    if: github.repository == 'JenSoftNet/Detox' && !startsWith(github.head_ref, 'ci/update-version-')
     runs-on: macos-15
     timeout-minutes: 120
     steps:
