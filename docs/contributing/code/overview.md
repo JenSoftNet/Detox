@@ -29,7 +29,7 @@ Here's a high-level overview of the repository structure:
 
 - 📁 **detox** - The Detox framework
   - 📁 **android** - The Android native code, alongside native unit tests
-  - 📁 **ios** - The iOS native code, including its native submodules (e.g., DetoxSync)
+  - 📁 **ios** - The iOS native code, including native dependencies (e.g., DetoxSync)
   - 📁 **test** - The Detox self-test app: A full-feature React Native app for end-to-end testing Detox itself
     - 📁 **src** - The app's JavaScript code
     - 📁 **e2e** - The Detox self-tests

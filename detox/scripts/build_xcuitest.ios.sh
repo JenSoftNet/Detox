@@ -26,7 +26,8 @@ build_for_simulator() {
     local xcodeproj="$1"
     local temp_dir="$2"
 
-    env -i xcodebuild \
+    # env -i keeps a caller's Xcode choice (DEVELOPER_DIR), else xcode-select decides.
+    env -i ${DEVELOPER_DIR:+DEVELOPER_DIR="$DEVELOPER_DIR"} xcodebuild \
         -project "${xcodeproj}" \
         -scheme "${PROJECT_NAME}" \
         -UseNewBuildSystem="YES" \
@@ -47,6 +48,12 @@ process_xctestrun() {
 
     # Copy the parent directory of the .xctestrun file, which contains the .xctestrun file and its associated binaries
     cp -r "$(dirname "${xctestrun_file}")" "${output_dir}"
+
+    # The build machine's absolute source path (coverage only); meaningless anywhere else.
+    local shipped_xctestrun
+    shipped_xctestrun=$(find "${output_dir}" -name "*.xctestrun")
+    sed -i '' '/<key>SourceFilesCommonPathPrefix<\/key>/{N;d;}' "${shipped_xctestrun}"
+    plutil -lint "${shipped_xctestrun}" >/dev/null
 }
 
 main() {

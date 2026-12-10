@@ -1,0 +1,15 @@
+{
+  "name": "detox-compat",
+  "version": "21.0.0-alpha.0",
+  "private": true,
+  "description": "Detox 20 compatibility surface over the Detox v21 client",
+  "main": "src/index.ts",
+  "dependencies": {
+    "bplist-parser": "0.7.0",
+    "detox": "workspace:detox"
+  },
+  "devDependencies": {
+    "@detox-remote/protocol": "workspace:*"
+  },
+  "license": "MIT"
+}
