@@ -8,7 +8,7 @@ const {
   validateManifest,
   publicationState,
   assertNativeCI,
-  assertNativeBuild,
+  assertNativeJob,
   assertReleaseContext,
   isReleaseRunPath,
 } = require('./policy.cjs');
@@ -88,52 +88,45 @@ test('release run path accepts only the workflow on master', () => {
   }
 });
 
-test('native CI uses the newest matching status only to locate a Detox Buildkite build', () => {
-  const status = {
-    context: adapter.nativeStatus,
-    state: 'success',
-    target_url: `${adapter.nativePipeline}/builds/2671`,
+test('native CI takes the newest completed farm run of the source commit on master', () => {
+  const repo = { full_name: adapter.repository };
+  const run = {
+    status: 'completed',
+    conclusion: 'success',
+    head_sha: context.sha,
+    path: adapter.nativeWorkflow,
+    event: 'push',
+    head_branch: adapter.branch,
+    repository: repo,
+    head_repository: repo,
   };
-  assert.equal(assertNativeCI([status], context.sha), status);
-  assert.throws(() => assertNativeCI([], context.sha));
-  assert.throws(() => assertNativeCI([status], 'master'), /exact source SHA/);
-  assert.throws(
-    () => assertNativeCI({ statuses: [status] }, context.sha),
-    /Invalid commit statuses response/
-  );
-  for (const state of ['pending', 'failure', 'error']) {
-    assert.throws(() => assertNativeCI([{ ...status, state }, status], context.sha));
+  assert.equal(assertNativeCI([run], context.sha), run);
+  assert.equal(assertNativeCI([{ ...run, status: 'in_progress', conclusion: null }, run], context.sha), run);
+  assert.throws(() => assertNativeCI([], context.sha), /has not succeeded/);
+  assert.throws(() => assertNativeCI([run], 'master'), /exact source SHA/);
+  assert.throws(() => assertNativeCI({ workflow_runs: [run] }, context.sha), /Invalid workflow runs/);
+  for (const conclusion of ['failure', 'cancelled', 'skipped']) {
+    assert.throws(() => assertNativeCI([{ ...run, conclusion }, run], context.sha), /has not succeeded/);
   }
-  for (const target_url of [
-    'https://example.com/builds/1',
-    `${adapter.nativePipeline}-fork/builds/1`,
-    `${adapter.nativePipeline}/builds/1/../../other`,
-    `${adapter.nativePipeline}/builds/`,
+  for (const change of [
+    { head_sha: 'b'.repeat(40) },
+    { path: '.github/workflows/other.yml' },
+    { event: 'pull_request' },
+    { head_branch: 'feature' },
+    { head_repository: { full_name: 'attacker/Detox' } },
   ]) {
-    assert.throws(() => assertNativeCI([{ ...status, target_url }], context.sha));
+    assert.throws(() => assertNativeCI([{ ...run, ...change }], context.sha), /has not succeeded/);
   }
 });
 
-test('native build must be a passed, full pipeline run of the exact commit', () => {
-  const build = {
-    state: 'passed',
-    commit_id: context.sha,
-    message: 'feat: something (#1)',
-    project: { url: adapter.nativePipeline },
-  };
-  assert.equal(assertNativeBuild(build, context.sha), build);
-  for (const change of [
-    { state: 'failed' },
-    { state: 'canceled' },
-    { commit_id: 'b'.repeat(40) },
-    { project: { url: 'https://buildkite.com/attacker/detox' } },
-    { message: 'debug' },
-    { message: ' Debug\n' },
-    { message: 'Release' },
-  ]) {
-    assert.throws(() => assertNativeBuild({ ...build, ...change }, context.sha), /did not pass/);
+test('native CI requires the farm job itself, not only a green run', () => {
+  const job = { name: adapter.nativeJob, conclusion: 'success', head_sha: context.sha };
+  assert.equal(assertNativeJob([{ name: 'Pack', conclusion: 'success' }, job], context.sha), job);
+  for (const change of [{ conclusion: 'skipped' }, { conclusion: 'failure' }, { head_sha: 'b'.repeat(40) }]) {
+    assert.throws(() => assertNativeJob([{ ...job, ...change }], context.sha), /did not pass/);
   }
-  assert.throws(() => assertNativeBuild(null, context.sha));
+  assert.throws(() => assertNativeJob([], context.sha), /did not pass/);
+  assert.throws(() => assertNativeJob(null, context.sha), /Invalid workflow jobs/);
 });
 
 test('recovery matches integrity and never chooses a different version', () => {
