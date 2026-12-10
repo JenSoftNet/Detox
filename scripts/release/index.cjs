@@ -140,6 +140,8 @@ async function plan(github) {
   );
   writeJSON(path.join(directory, 'plan.json'), manifest);
   output('documentation_version', manifest.documentationVersion);
+  // The release ships the iOS artifacts of this farm run: the ones the e2e tests ran on.
+  output('native_run_id', manifest.nativeCI?.id || '');
   summary(
     `Planned ${manifest.packages.map((item) => item.name).join(', ')}@${pkg.version} → ${pkg.npmTag}\n\nSource: ${manifest.sourceSha}\n\nOperation: ${manifest.operation}`
   );

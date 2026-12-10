@@ -1,14 +1,8 @@
 name: Build release packages
-description: Install, test and build the iOS artifacts that the detox tarball contains. Expects plan.json in RELEASE_DIR.
+description: Install, test and build the JS of the detox tarball. Expects plan.json in RELEASE_DIR and the iOS artifacts in detox/.
 inputs:
   documentation-version:
     description: Docs snapshot to build and validate; empty to skip
-    default: ''
-  xcode-version:
-    description: Xcode that builds the shipped iOS framework and XCUITest runner (the runner image defaults to an older one)
-    default: '26.1.1'
-  developer-dir:
-    description: Xcode developer directory to use instead of xcode-version, for a self-hosted Mac without sudo
     default: ''
 runs:
   using: composite
@@ -34,23 +28,6 @@ runs:
     - name: Build JS
       shell: bash
       run: yarn build && yarn build:types
-    - name: Select Xcode
-      shell: bash
-      env:
-        XCODE_VERSION: ${{ inputs.xcode-version }}
-        XCODE_DIR: ${{ inputs.developer-dir }}
-      run: |
-        if [ -n "$XCODE_DIR" ]; then
-          echo "DEVELOPER_DIR=$XCODE_DIR" >> "$GITHUB_ENV"
-          export DEVELOPER_DIR="$XCODE_DIR"
-        else
-          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
-        fi
-        xcodebuild -version
-    - name: Build iOS artifacts
-      shell: bash
-      working-directory: detox
-      run: scripts/pack_ios.sh
     - name: Validate versioned documentation
       if: inputs.documentation-version != ''
       shell: bash

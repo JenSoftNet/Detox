@@ -93,7 +93,7 @@ test('native CI reads the farm runs of the exact commit and the jobs of the gove
     );
     return { workflow_runs: [run] };
   });
-  assert.deepEqual(await nativeCI(github, sourceSha), { run: run.html_url, job: farmJob.html_url });
+  assert.deepEqual(await nativeCI(github, sourceSha), { id: run.id, run: run.html_url, job: farmJob.html_url });
   farmJob = { ...farmJob, conclusion: 'skipped' };
   await assert.rejects(nativeCI(github, sourceSha), /did not pass/);
   const calls = github.calls.length;
