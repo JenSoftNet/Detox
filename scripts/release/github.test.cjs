@@ -7,6 +7,7 @@ const {
   checkSourceRun,
   ensureTag,
   ensurePullRequest,
+  pullRequestBody,
   ensureRelease,
 } = require('./github.cjs');
 
@@ -255,4 +256,25 @@ test('ensureRelease targets the source commit, not the release commit that only 
   });
   const release = await ensureRelease(github, manifest('8.9.0', { releaseSha: 'b'.repeat(40) }), 'notes');
   assert.equal(release.target_commitish, sourceSha);
+});
+
+test('pullRequestBody links the published package, gate, run and notes', () => {
+  const notes = `# 8.9.0\n\nSource commit: [x](y)\n\n## General\n\n### Fixes\n\n- Fix a crash ([#7](z))\n`;
+  const body = pullRequestBody(
+    manifest('8.9.0', {
+      previousTag: '8.8.0',
+      nativeCI: { job: 'https://example.test/job/1' },
+      packages: adapter.packages.map(({ name }) => ({ name, version: '8.9.0', npmTag: 'latest', integrity: 'sha512-abc' })),
+    }),
+    'https://example.test/release',
+    notes
+  );
+  const pkg = adapter.packages[0].name;
+  assert.match(body, new RegExp(`^\\| Package \\| \\[\`${pkg}@8\\.9\\.0\`\\]\\(https://www\\.npmjs\\.com/package/${pkg}/v/8\\.9\\.0\\), dist-tag \`latest\` \\|\\n\\|---\\|---\\|`, 'm'));
+  assert.match(body, /\| iOS e2e \| \[m1max farm, passed\]\(https:\/\/example\.test\/job\/1\) \|/);
+  assert.match(body, /actions\/runs\/12345\)/);
+  assert.match(body, /npm integrity: `sha512-abc`/);
+  assert.match(body, /## Changes since 8\.8\.0\n\n### General\n\n#### Fixes\n\n- Fix a crash/);
+  assert.doesNotMatch(body, /Source commit:/);
+  assert.match(body, new RegExp(`npm install --save-dev ${pkg}@latest`));
 });

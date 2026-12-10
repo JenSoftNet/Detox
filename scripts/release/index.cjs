@@ -11,6 +11,7 @@ const {
   ensureTag,
   ensureRelease,
   ensurePullRequest,
+  pullRequestBody,
 } = require('./github.cjs');
 const { exec, integrity, pack, readManifest, verifyReleaseCommit } = require('./artifact.cjs');
 const { renderNotes } = require('./notes.cjs');
@@ -349,18 +350,9 @@ async function finalize(github) {
   const pkg = manifest.packages[0];
   // The release commit exists only on the squash-merged version PR branch; tag the master commit that was built and published.
   await ensureTag(github, pkg.version, manifest.sourceSha);
-  const release = await ensureRelease(
-    github,
-    manifest,
-    fs.readFileSync(path.join(directory, 'notes.md'), 'utf8')
-  );
-  const templates = ['.github/pull_request_template.md', '.github/PULL_REQUEST_TEMPLATE.md'];
-  const template = templates.find((file) => fs.existsSync(file));
-  const pr = await ensurePullRequest(
-    github,
-    manifest,
-    template ? fs.readFileSync(template, 'utf8') : ''
-  );
+  const notes = fs.readFileSync(path.join(directory, 'notes.md'), 'utf8');
+  const release = await ensureRelease(github, manifest, notes);
+  const pr = await ensurePullRequest(github, manifest, pullRequestBody(manifest, release.html_url, notes));
   summary(`Release: ${release.html_url}\n\nVersion/documentation PR: ${pr.html_url}`);
 }
 

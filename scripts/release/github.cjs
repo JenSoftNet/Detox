@@ -134,7 +134,44 @@ async function ensureRelease(github, manifest, notes) {
   });
 }
 
-async function ensurePullRequest(github, manifest, template = '') {
+// Body of the version PR: what was published, where to check it, and what merging changes.
+function pullRequestBody(manifest, releaseUrl, notes) {
+  const pkg = manifest.packages[0];
+  const repo = `https://github.com/${adapter.repository}`;
+  const npm = (item) => `https://www.npmjs.com/package/${item.name}/v/${item.version}`;
+  const rows = [
+    ...manifest.packages.map((item, index) => [
+      index ? '' : 'Package',
+      `[\`${item.name}@${item.version}\`](${npm(item)}), dist-tag \`${item.npmTag}\``,
+    ]),
+    ['Source', `[\`${manifest.sourceSha.slice(0, 9)}\`](${repo}/commit/${manifest.sourceSha}) on \`${adapter.branch}\``],
+    ['Release notes', `[${pkg.version}](${releaseUrl})`],
+    manifest.nativeCI?.job && ['iOS e2e', `[m1max farm, passed](${manifest.nativeCI.job})`],
+    ['Publish', `[release run](${repo}/actions/runs/${manifest.runId}), npm trusted publishing (OIDC), SLSA provenance`],
+  ].filter(Boolean);
+  const table = rows.map(([key, value]) => `| ${key} | ${value} |`);
+  table.splice(1, 0, '|---|---|');
+  const integrity = manifest.packages.filter((item) => item.integrity)
+    .map((item) => `npm integrity${manifest.packages.length > 1 ? ` of \`${item.name}\`` : ''}: \`${item.integrity}\``);
+  // Release notes without their title and source lines, one heading level down.
+  const start = notes.indexOf('\n## ');
+  const changes = start < 0 ? '' : notes.slice(start + 1).replace(/^#/gm, '##').trim();
+  const updated = manifest.documentationVersion
+    ? `\`version\` and the versioned documentation (${manifest.documentationVersion})`
+    : '`version`';
+  return [
+    `Records the published release **${pkg.version}** in the repository.`,
+    table.join('\n'),
+    ...integrity,
+    ...(changes ? [`## Changes${manifest.previousTag ? ` since ${manifest.previousTag}` : ''}`, changes] : []),
+    '## Install',
+    `\`\`\`sh\nnpm install --save-dev ${pkg.name}@${pkg.npmTag}\n\`\`\``,
+    '## This pull request',
+    `Sets ${updated} to \`${pkg.version}\`. The head commit is the one the release run packed and published.`,
+  ].join('\n\n') + '\n';
+}
+
+async function ensurePullRequest(github, manifest, body = '') {
   const pkg = manifest.packages[0];
   const branch = `ci/update-version-${pkg.version}`;
   const results = await github.request(
@@ -157,13 +194,7 @@ async function ensurePullRequest(github, manifest, template = '') {
       title: `Release: update version to ${pkg.version}`,
       head: branch,
       base: adapter.branch,
-      body: `${template ? `${template.trim()}\n\n` : ''}Updates release metadata${
-        manifest.documentationVersion ? ' and versioned documentation' : ''
-      } for ${manifest.packages.map((item) => item.name).join(', ')} ${pkg.version}.\n\nPublished from ${
-        manifest.sourceSha
-      }.\n\nRelease run: https://github.com/${adapter.repository}/actions/runs/${
-        manifest.runId
-      }\n\nThe workflow verified the package tarball and registry integrity. Review and merge this version update; no native source changes are included.`,
+      body,
     });
   }
   const label = await github.request('GET', `${prefix}/labels/${adapter.label}`, undefined, {
@@ -188,4 +219,5 @@ module.exports = {
   ensureTag,
   ensureRelease,
   ensurePullRequest,
+  pullRequestBody,
 };

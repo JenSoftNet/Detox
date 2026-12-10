@@ -19,7 +19,7 @@ Detox-specific policy lives in `detox.cjs`, so the two copies can later be compa
 2. **Record**: pushes the release commit to `ci/update-version-<version>`.
 3. **Publish** (`ubuntu-24.04`, `id-token: write`): publishes the saved tarballs in order, without installing or rebuilding anything.
    npm scans each new version before exposing it, so the job polls the registry (up to 30 minutes per package) until the version is visible.
-4. **Finalize**: verifies registry integrity, tags the source commit with the bare version, creates a GitHub release with notes generated from conventional commits (`feat` and `fix` only, grouped by `ios`/`android` scope), and opens the version PR labeled `release`.
+4. **Finalize**: verifies registry integrity, tags the source commit with the bare version, creates a GitHub release with notes generated from conventional commits (`feat` and `fix` only, grouped by `ios`/`android` scope), and opens the version PR labeled `release`. The PR body links the npm package, the source commit, the release notes, the farm e2e job and the release run.
 
 Snapshots skip steps 2 and 4: they get a `<base>-snapshot.gha.<run_id>` version and the `snapshot` dist-tag only.
 
@@ -68,6 +68,4 @@ Artifacts are kept for 90 days.
 node --test scripts/release/*.test.cjs
 ```
 
-The `Release prepare check` workflow runs on pull requests that touch release or native build files.
-It uses the same build steps as the Release workflow (`.github/actions/build-release-packages`) under a throwaway version, then packs and validates the tarball and uploads it for 3 days.
-It publishes nothing and does not check authorization, native CI or the release commit; a Release dry run on `master` covers those.
+To check changes to the release workflow or `.github/actions/build-release-packages`, run the Release workflow with `operation=dry-run` on `master`.
