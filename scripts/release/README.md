@@ -3,15 +3,15 @@
 The [Release workflow](https://github.com/JenSoftNet/Detox/actions/workflows/release.yml) is the only supported npm publisher.
 Repository admins start it manually on `master`.
 Releases and snapshots publish `@jensoft-net/detox` with npm trusted publishing (GitHub OIDC); there is no npm token.
-Native end-to-end CI for the fork is not set up yet; see `nativeStatus` and `nativePipeline` in `detox.cjs`.
+Native end-to-end CI is the `e2e on the m1max farm` job of `farm-e2e.yml`; see `nativeWorkflow` and `nativeJob` in `detox.cjs`.
 
 The tooling is adapted from the React Native Navigation release workflow.
 Detox-specific policy lives in `detox.cjs`, so the two copies can later be compared and shared.
 
 ## Flow
 
-1. **Prepare** (`macos-15`): checks that the actor is an admin, plans the version, and requires a full native CI build that passed on the exact source commit.
-   The `nativeStatus` GitHub status only locates that build; its public Buildkite record under `nativePipeline` must show `passed`, the same commit, and neither a partial `debug` build nor a legacy `release` build.
+1. **Prepare** (`macos-15`): checks that the actor is an admin, plans the version, and requires the farm e2e job to have passed on the exact source commit.
+   The newest completed `farm-e2e.yml` run of that commit on `master` (push or manual) governs, and its farm job must have passed, not been skipped.
    Then it installs locked dependencies, sets the version in the root and `detox` manifests, refreshes the `<major>.x` docs snapshot (stable releases only), and runs lint and unit tests.
    Finally, it builds `Detox-ios-*.tbz` and `Detox-android/`, creates a local release commit, packs the tarball, validates their contents, and uploads everything as one artifact.
    A dry run stops here.

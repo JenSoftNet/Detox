@@ -63,34 +63,34 @@ function isReleaseRunPath(path) {
   ].includes(path);
 }
 
-function assertNativeCI(statuses, sha) {
+// The newest completed farm run of the source commit on master governs, even when an
+// older one succeeded. Pull request runs do not count: they test a merge commit.
+function assertNativeCI(runs, sha) {
   check(/^[a-f0-9]{40}$/.test(sha), 'Native CI requires an exact source SHA');
-  check(Array.isArray(statuses), 'Invalid commit statuses response');
-  // GitHub lists statuses newest first. The first matching context governs even
-  // when an older status was successful.
-  const status = statuses.find((item) => item.context === adapter.nativeStatus);
-  check(
-    status &&
-      status.state === 'success' &&
-      typeof status.target_url === 'string' &&
-      status.target_url.startsWith(`${adapter.nativePipeline}/builds/`) &&
-      /^[1-9]\d*$/.test(status.target_url.slice(`${adapter.nativePipeline}/builds/`.length)),
-    `Required native CI ${adapter.nativeStatus} has not succeeded for ${sha}`
+  check(Array.isArray(runs), 'Invalid workflow runs response');
+  const run = runs.find(
+    (item) =>
+      item.status === 'completed' &&
+      item.head_sha === sha &&
+      item.path === adapter.nativeWorkflow &&
+      ['push', 'workflow_dispatch'].includes(item.event) &&
+      item.head_branch === adapter.branch &&
+      item.repository?.full_name === adapter.repository &&
+      item.head_repository?.full_name === adapter.repository
   );
-  return status;
+  check(run?.conclusion === 'success', `Required native CI ${adapter.nativeWorkflow} has not succeeded for ${sha}`);
+  return run;
 }
 
-// "debug" builds run hand-picked jobs (.buildkite/pipeline.sh); "release" builds came from the
-// removed release pipeline, whose fast mode skipped tests. Neither proves the commit passed.
-function assertNativeBuild(build, sha) {
+// A successful run may still have skipped the farm job; require that job itself.
+function assertNativeJob(jobs, sha) {
+  check(Array.isArray(jobs), 'Invalid workflow jobs response');
+  const job = jobs.find((item) => item.name === adapter.nativeJob);
   check(
-    build?.state === 'passed' &&
-      build.commit_id === sha &&
-      build.project?.url === adapter.nativePipeline &&
-      !/^\s*(debug|release)\s*$/i.test(String(build.message)),
-    `Buildkite build for ${sha} did not pass the full native pipeline`
+    job?.conclusion === 'success' && job.head_sha === sha,
+    `Native CI job "${adapter.nativeJob}" did not pass for ${sha}`
   );
-  return build;
+  return job;
 }
 
 function createPlan(inputs, context, packageVersion, latest) {
@@ -208,7 +208,7 @@ module.exports = {
   assertReleaseContext,
   isReleaseRunPath,
   assertNativeCI,
-  assertNativeBuild,
+  assertNativeJob,
   createPlan,
   validateManifest,
   publicationState,

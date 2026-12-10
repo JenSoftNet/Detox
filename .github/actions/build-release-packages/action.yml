@@ -28,6 +28,9 @@ runs:
         yarn typecheck
         yarn test
         node --test scripts/release/*.test.cjs
+    - name: Build JS
+      shell: bash
+      run: yarn build && yarn build:types
     - name: Select Xcode
       shell: bash
       env:

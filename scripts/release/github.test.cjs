@@ -66,33 +66,37 @@ test('authorize requires admin permission for both workflow actors and rejects p
   await assert.rejects(authorize(failed, context), /GitHub unavailable/);
 });
 
-test('native CI reads the exact commit status history and verifies the Buildkite build it names', async () => {
-  const expected = {
-    context: adapter.nativeStatus,
-    state: 'success',
-    target_url: `${adapter.nativePipeline}/builds/2671`,
+test('native CI reads the farm runs of the exact commit and the jobs of the governing run', async () => {
+  const repo = { full_name: adapter.repository };
+  const run = {
+    id: 77,
+    html_url: 'https://github.com/run/77',
+    status: 'completed',
+    conclusion: 'success',
+    head_sha: sourceSha,
+    path: adapter.nativeWorkflow,
+    event: 'push',
+    head_branch: adapter.branch,
+    repository: repo,
+    head_repository: repo,
   };
+  let farmJob = { name: adapter.nativeJob, conclusion: 'success', head_sha: sourceSha, html_url: 'https://github.com/job/1' };
   const github = mockGitHub((_method, path) => {
-    assert.equal(path, `/repos/${adapter.repository}/commits/${sourceSha}/statuses?per_page=100`);
-    return [{ context: 'other', state: 'failure' }, expected];
+    if (path.includes('/jobs?')) {
+      assert.equal(path, `/repos/${adapter.repository}/actions/runs/77/jobs?filter=latest&per_page=100`);
+      return { jobs: [farmJob] };
+    }
+    assert.equal(
+      path,
+      `/repos/${adapter.repository}/actions/workflows/farm-e2e.yml/runs?head_sha=${sourceSha}&branch=${adapter.branch}&per_page=100`
+    );
+    return { workflow_runs: [run] };
   });
-  const fetched = [];
-  const build = (changes = {}) => async (url) => {
-    fetched.push(url);
-    return {
-      state: 'passed',
-      commit_id: sourceSha,
-      message: 'fix: x',
-      project: { url: adapter.nativePipeline },
-      ...changes,
-    };
-  };
-  assert.equal(await nativeCI(github, sourceSha, build()), expected);
-  assert.deepEqual(fetched, [`${expected.target_url}.json`]);
-  await assert.rejects(nativeCI(github, sourceSha, build({ message: 'debug' })), /did not pass/);
-  await assert.rejects(nativeCI(github, sourceSha, build({ state: 'failed' })), /did not pass/);
+  assert.deepEqual(await nativeCI(github, sourceSha), { run: run.html_url, job: farmJob.html_url });
+  farmJob = { ...farmJob, conclusion: 'skipped' };
+  await assert.rejects(nativeCI(github, sourceSha), /did not pass/);
   const calls = github.calls.length;
-  await assert.rejects(nativeCI(github, 'master', build()), /exact source SHA/);
+  await assert.rejects(nativeCI(github, 'master'), /exact source SHA/);
   assert.equal(github.calls.length, calls, 'invalid refs must not reach GitHub');
 });
 

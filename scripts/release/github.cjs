@@ -4,10 +4,9 @@ const {
   assertReleaseContext,
   isReleaseRunPath,
   assertNativeCI,
-  assertNativeBuild,
+  assertNativeJob,
   compareVersions,
 } = require('./policy.cjs');
-const { jsonRequest } = require('./http.cjs');
 const prefix = `/repos/${adapter.repository}`;
 
 async function authorize(github, context) {
@@ -22,12 +21,17 @@ async function authorize(github, context) {
   }
 }
 
-async function nativeCI(github, sha, fetchBuild = jsonRequest) {
+async function nativeCI(github, sha) {
   check(/^[a-f0-9]{40}$/.test(sha), 'Native CI requires an exact source SHA');
-  const statuses = await github.request('GET', `${prefix}/commits/${sha}/statuses?per_page=100`);
-  const status = assertNativeCI(statuses, sha);
-  assertNativeBuild(await fetchBuild(`${status.target_url}.json`), sha);
-  return status;
+  const workflow = adapter.nativeWorkflow.split('/').pop();
+  const { workflow_runs: runs } = await github.request(
+    'GET',
+    `${prefix}/actions/workflows/${workflow}/runs?head_sha=${sha}&branch=${adapter.branch}&per_page=100`
+  );
+  const run = assertNativeCI(runs, sha);
+  const { jobs } = await github.request('GET', `${prefix}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`);
+  const job = assertNativeJob(jobs, sha);
+  return { run: run.html_url, job: job.html_url };
 }
 
 async function checkSourceRun(github, runId) {

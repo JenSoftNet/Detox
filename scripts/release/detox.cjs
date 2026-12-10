@@ -21,6 +21,9 @@ module.exports = {
         'server.js',
         'local-cli/cli.js',
         'dist/index.js',
+        'dist/index.d.ts',
+        'dist/client.d.ts',
+        'dist/server.d.ts',
         'dist/client.js',
         'dist/server.js',
         'dist/cli/detox.js',
@@ -36,9 +39,8 @@ module.exports = {
   documentationVersion: (version, npmTag) =>
     npmTag === 'latest' ? `${version.split('.')[0]}.x` : '',
   prereleaseTags: ['next', 'rc', 'alpha'],
-  // Native CI for the fork is not chosen yet. These placeholders match no real status,
-  // so a publishing release fails closed until they name a real Buildkite pipeline.
-  nativeStatus: 'JENSOFT_NATIVE_CI_STATUS',
-  nativePipeline: 'https://buildkite.com/JENSOFT_NATIVE_CI_PIPELINE',
+  // Native CI: the iOS e2e job of this workflow, run on the m1max farm for the exact source commit.
+  nativeWorkflow: '.github/workflows/farm-e2e.yml',
+  nativeJob: 'e2e on the m1max farm',
   label: 'release',
 };
