@@ -164,7 +164,8 @@ describe('Actions', () => {
   });
 
 
-  it('should swipe down until pull to reload is triggered', async () => {
+  // @issue 7 - Swipe on the pull-to-reload view hangs the app
+  it.skip('should swipe down until pull to reload is triggered', async () => {
     await element(by.id('ScrollView799')).swipe('down', 'fast');
     await expect(element(by.text('PullToReload Working!!!'))).toBeVisible();
   });

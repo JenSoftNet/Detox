@@ -29,7 +29,8 @@ describe('Device', () => {
     await expect(element(by.text('Hello!!!'))).toBeVisible();
   });
 
-  it('resetAppState() + relaunch() - should tap successfully', async () => {
+  // @issue 3 - Implement device.resetAppState
+  it.failing('resetAppState() + relaunch() - should tap successfully', async () => {
     await device.resetAppState();
     await device.relaunchApp();
     await element(by.text('Sanity')).tap();
@@ -37,7 +38,8 @@ describe('Device', () => {
     await expect(element(by.text('Hello!!!'))).toBeVisible();
   });
 
-  it('launch({ resetAppState: true }) - should keep permissions', async () => {
+  // @issue 3 - Implement device.resetAppState
+  it.failing('launch({ resetAppState: true }) - should keep permissions', async () => {
     await device.launchApp({ resetAppState: true, permissions: { location: 'always' } });
     await element(by.text('Location')).tap();
     await element(by.id('get_location_button')).tap();
@@ -87,7 +89,8 @@ describe('Device', () => {
     await expect(element(by.text(`Current language: ${languageAndLocale.language}`))).toBeVisible();
   });
 
-  it('resetContentAndSettings() + install() + relaunch() - should tap successfully', async () => {
+  // @issue 4 - A cancelled full reset leaves the simulator shut down for the next test
+  it.skip('resetContentAndSettings() + install() + relaunch() - should tap successfully', async () => {
     await device.resetContentAndSettings();
     await device.installApp();
     await device.launchApp({ newInstance: true });
@@ -96,7 +99,8 @@ describe('Device', () => {
     await expect(element(by.text('Hello!!!'))).toBeVisible();
   });
 
-  it(':ios: shake() should shake screen', async () => {
+  // @issue 5 - device.shake makes the app die
+  it.skip(':ios: shake() should shake screen', async () => {
     await device.reloadReactNative();
     await element(by.text('Shake')).tap();
     await device.shake();

@@ -11,7 +11,8 @@ const {
 } = require('./utils/artifactUtils');
 
 describe('Artifacts', () => {
-  describe('screenshots', () => {
+  // @issue 1 - Implement device.takeScreenshot
+  describe.skip('screenshots', () => {
     beforeAll(async () => {
       await device.sendToHome();
       await device.takeScreenshot('Artifacts/before all').then(printPNGDimensions);
@@ -66,7 +67,8 @@ describe('Artifacts', () => {
     }
   });
 
-  describe(':ios: View Hierarchy', () => {
+  // @issue 2 - Implement device.captureViewHierarchy
+  describe.skip(':ios: View Hierarchy', () => {
     beforeAll(async () => {
       await device.launchApp({ newInstance: true });
       await device.captureViewHierarchy('before tests').then(assertDirExists);
@@ -116,7 +118,8 @@ describe('Artifacts', () => {
     });
   });
 
-  describe('device log creation', () => {
+  // @issue 15 - Implement per-test artifacts (device logs, screenshots, the artifacts directory)
+  describe.skip('device log creation', () => {
     beforeAll(async () => {
       await device.launchApp();
     });

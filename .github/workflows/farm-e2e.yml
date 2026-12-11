@@ -211,6 +211,8 @@ jobs:
           yarn detox test -c ios.sim.release $tests --json --outputFile=e2e-results.json
         env:
           CI: true
+          # The test app is a new-architecture build (as in `yarn e2e:ios`); tests pick their expectations by it.
+          RCT_NEW_ARCH_ENABLED: 1
           EVENT: ${{ github.event_name }}
           E2E_TESTS: ${{ inputs.e2e_tests }}
           DETOX_CLIENT_SERVER: ws://100.103.34.36:8765

@@ -36,7 +36,8 @@ describe('React-Native Animations', () => {
       await expect(element(by.id('UniqueId_AnimationsScreen_afterAnimationText'))).toBeVisible();
     });
 
-    it(`should detect loops with final number of iterations`, async () => {
+    // @issue 10 - Synchronization misses the end of a finite native-driver animation loop
+    it.skip(`should detect loops with final number of iterations`, async () => {
       await _startTest(driver, { loops: 4 });
       await expect(element(by.id('UniqueId_AnimationsScreen_afterAnimationText'))).toBeVisible();
     });

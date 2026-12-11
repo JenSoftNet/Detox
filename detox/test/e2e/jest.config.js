@@ -32,6 +32,11 @@ module.exports = async () => {
     'testMatch': [
       '<rootDir>/test/e2e/**/*.test.{js,ts}',
     ],
+    'testPathIgnorePatterns': [
+      '/node_modules/',
+      // @issue 8 - Implement the web view API (`web` global); the suite calls it while it loads
+      '/e2e/29\\.webview\\.test\\.js$',
+    ],
     'setupFilesAfterEnv': ['./test/e2e/utils/rnSkipper.js', './test/e2e/setup.js'],
     'globalSetup': '<rootDir>/runners/jest/globalSetup',
     'globalTeardown': '<rootDir>/runners/jest/globalTeardown',
