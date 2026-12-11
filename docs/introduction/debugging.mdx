@@ -5,12 +5,8 @@ import DebuggerAttachWebstorm from './partials/_debugging-attach-webstorm.mdx';
 import DebuggerAttachChrome from './partials/_debugging-attach-chrome.mdx';
 import DebuggerAttachVscode from './partials/_debugging-attach-vscode.mdx';
 import CompilingIOS from './partials/_debugging-native-code-compliing-ios.mdx';
-import CompilingAndroid from './partials/_debugging-native-code-compliing-android.mdx';
 import ConfigIOS from './partials/_debugging-native-code-config-ios.mdx';
-import ConfigAndroid from './partials/_debugging-native-code-config-android.mdx';
 import RunIos from './partials/_debugging-native-code-run-ios.mdx';
-import RunAndroid from './partials/_debugging-native-code-run-android.mdx';
-import TroubleshootingAndroid from './partials/_debugging-native-code-troubleshooting-android.mdx';
 
 # How to Debug
 
@@ -32,7 +28,7 @@ Enable it via `--repl` CLI argument and add `await detox.REPL()` in test code.
 Start by running Detox using the Detox CLI alongside the inspection argument (`--inspect-brk`) and the file in which the test resides. For example:
 
 ```bash
-npx detox test --inspect-brk -c android.emu.debug e2e/starter.test.js
+npx detox test --inspect-brk -c ios.sim.debug e2e/starter.test.js
 ```
 
 You will see Detox starts and these logs:
@@ -69,7 +65,6 @@ To learn more about debugging with `--inspect-brk`, refer to [Debugging — Gett
 Use debug configurations of your app that rely on React Native Packager running on port 8081 (or another):
 
 * `ios.sim.debug`
-* `android.emu.debug`
 
 For the rest of details, please refer to [React Native – Debugging](https://reactnative.dev/docs/debugging).
 
@@ -83,25 +78,11 @@ This step is optional. It is intended for investigating weird crashes or when co
 
 :::
 
-<Tabs groupId="mobileOs">
-  <TabItem value="iOS" label="iOS" default>
-    <CompilingIOS />
-  </TabItem>
-  <TabItem value="Android" label="Android">
-    <CompilingAndroid />
-  </TabItem>
-</Tabs>
+<CompilingIOS />
 
 ### Add a "manual" configuration to your Detox config
 
-<Tabs groupId="mobileOs">
-  <TabItem value="iOS" label="iOS" default>
-    <ConfigIOS />
-  </TabItem>
-  <TabItem value="Android" label="Android">
-    <ConfigAndroid />
-  </TabItem>
-</Tabs>
+<ConfigIOS />
 
 While the `behavior` section is a **mandatory** thing to include, there are a few more optional
 parameters to disable various side effects and make life easier when debugging:
@@ -154,18 +135,9 @@ on the native side, then just disable all the non-relevant plugins. See
 
 Usually, you would want to focus on a specific test suite to save time, e.g.:
 
-<Tabs groupId="mobileOs">
-  <TabItem value="iOS" label="iOS">
-    <CodeBlock language="sh">
-      npx detox test -c ios.manual e2e/someSuite.test.js
-    </CodeBlock>
-  </TabItem>
-  <TabItem value="Android" label="Android">
-    <CodeBlock language="sh">
-      npx detox test -c android.manual e2e/someSuite.test.js
-    </CodeBlock>
-  </TabItem>
-</Tabs>
+<CodeBlock language="sh">
+  npx detox test -c ios.manual e2e/someSuite.test.js
+</CodeBlock>
 
 :::caution
 
@@ -176,22 +148,4 @@ Don't use multiple workers, e.g. `-w, --maxWorkers` for Jest, if you set `sessio
 Afterwards, you should see your test suite starting as usual until it reaches the app launch, where
 Detox stops instead and prompts you to launch the app from the IDE:
 
-<Tabs groupId="mobileOs">
-  <TabItem value="iOS" label="iOS">
-    <RunIos />
-  </TabItem>
-  <TabItem value="Android" label="Android">
-    <RunAndroid />
-  </TabItem>
-</Tabs>
-
-### Troubleshooting
-
-<Tabs groupId="mobileOs">
-  <TabItem value="iOS" label="iOS">
-    <>There are no known issues at the moment. Check out <b>Android</b> tab if you need some.</>
-  </TabItem>
-  <TabItem value="Android" label="Android">
-    <TroubleshootingAndroid />
-  </TabItem>
-</Tabs>
+<RunIos />

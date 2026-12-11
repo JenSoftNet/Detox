@@ -8,7 +8,7 @@ import RunningYourTest from './partials/_project-setup-build.mdx';
 The previous articles have addressed the environment and project setup, and now it is time for writing
 and running the tests.
 
-If you are eager to check first whether your build configuration was correct, you can skip writing a test for now and try [running tests](#running-tests) instead, to identify potential [late issues](../troubleshooting/running-tests.md#no-simulators-found-ios) caused by incorrect project configuration.
+If you are eager to check first whether your build configuration was correct, you can skip writing a test for now and try [running tests](#running-tests) instead, to identify potential [late issues](../troubleshooting/running-tests.md#no-simulators-found) caused by incorrect project configuration.
 
 ## Writing a test
 
@@ -167,12 +167,6 @@ await expect(element(by.id('TextAfterButtonPressed'))).toHaveText('Button presse
   </TabItem>
   <TabItem value="ios.sim.release" label="iOS (Release)">
     <RunningYourTest configurationName={'ios.sim.release'} />
-  </TabItem>
-  <TabItem value="android.emu.debug" label="Android (Debug)">
-    <RunningYourTest configurationName={'android.emu.debug'} debug />
-  </TabItem>
-  <TabItem value="android.emu.release" label="Android (Release)">
-    <RunningYourTest configurationName={'android.emu.release'} />
   </TabItem>
 </Tabs>
 

@@ -35,7 +35,6 @@ const sidebars = {
         'guide/detox-repl',
         'guide/typescript',
         'guide/testing-webviews',
-        'guide/genymotion-saas',
         'guide/taking-screenshots',
         'guide/mocking',
         'guide/launch-args',
@@ -43,8 +42,6 @@ const sidebars = {
         'guide/mocking-user-notifications',
         'guide/mocking-user-activity',
         'guide/developing-while-writing-tests',
-        'guide/android-dev-env',
-        'guide/proguard-configuration',
         'guide/cucumber-js-integration',
         'guide/uninstalling',
       ]

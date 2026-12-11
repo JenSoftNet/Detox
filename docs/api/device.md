@@ -7,19 +7,19 @@ and even then you can import it from Detox package:
 const { device } = require('detox');
 ```
 
-It enables control over the current attached device.
+It enables control over the current device.
 
 ## Public Properties
 
 ### `device.id`
 
-Holds the environment-unique ID of the device - namely, the `adb` ID on Android (e.g. `emulator-5554`) and the Mac-global simulator UDID on iOS, as used by `simctl` (e.g. `AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE`).
+Holds the environment-unique ID of the device - namely, the Mac-global simulator UDID, as used by `simctl` (e.g. `AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE`).
 
 The value will be `undefined` until the device is properly _prepared_ (i.e. in `detox.init()`).
 
 ### `device.name`
 
-Holds a descriptive name of the device. Example: `emulator-5554 (Pixel_API_26)`
+Holds a descriptive name of the device.
 
 The value will be `undefined` until the device is properly _prepared_ (i.e. in `detox.init()`).
 
@@ -91,7 +91,7 @@ If set to `false`, the device will try to resume the app (e.g. bring from foregr
 await device.launchApp({newInstance: true});
 ```
 
-#### 2. `permissions`—Set Runtime Permissions (iOS Only)
+#### 2. `permissions`—Set Runtime Permissions
 
 Grants or denies runtime permissions to your application. This will cause the app to terminate before permissions are applied.
 
@@ -149,7 +149,7 @@ await device.launchApp({userNotification, newInstance: false}); // Reuse existin
 
 Read more [here](../guide/mocking-user-notifications.md). Go back to subsection 1 to read about the full effect of the `newInstance` argument.
 
-#### 5. `userActivity`—Launch with User Activity (iOS Only)
+#### 5. `userActivity`—Launch with User Activity
 
 Launches the app with the specified user activity.
 
@@ -163,10 +163,9 @@ Read more in [here](../guide/mocking-user-activity.md). Go back to subsection 1 
 
 #### 6. `resetAppState`—Reset App State Before Launching
 
-Resets the app's state and launches without necessarily performing a full uninstall/reinstall cycle.
+Resets the app's state before launching.
 
-- Android: clears app data using `pm clear`, which is typically faster than reinstalling.
-- iOS: uninstalls and reinstalls the app to restore a clean state.
+Uninstalls and reinstalls the app to restore a clean state.
 
 ```js
 await device.launchApp({resetAppState: true});
@@ -196,15 +195,15 @@ await device.launchApp({
 
 This is the most explicit and straightforward way of setting launch arguments. Refer to the [launch arguments guide](../guide/launch-args.md) for a complete overview on app launch arguments.
 
-#### 9. `disableTouchIndicators`—Disable Touch Indicators (iOS Only)
+#### 9. `disableTouchIndicators`—Disable Touch Indicators
 
-Disables touch indicators on iOS. Default is `false`.
+Disables touch indicators. Default is `false`.
 
 ```js
 await device.launchApp({disableTouchIndicators: true});
 ```
 
-#### 10. `languageAndLocale`—Launch with a Specific Language and/or Local (iOS Only)
+#### 10. `languageAndLocale`—Launch with a Specific Language and/or Local
 
 Launch the app with a specific system language
 
@@ -268,7 +267,7 @@ await device.launchApp({
 
 Using the array form (including plain strings) fixes a long-standing bug where patterns containing commas (e.g. `\d{1,3}`) were silently corrupted by comma-splitting.
 
-> **Supported `RegExp` flags:** Only `i`, `m`, and `s` are portable across iOS and Android.
+> **Supported `RegExp` flags:** Only `i`, `m`, and `s` are supported.
 > The flags `g`, `y`, `d`, `u`, and `v` are not supported and will throw a `TypeError` at launch time.
 
 **Legacy string form (still supported):**
@@ -283,9 +282,9 @@ await device.launchApp({
 });
 ```
 
-#### 13. `detoxDisableWebKitSecurity`—Disable WebKit Security (iOS Only)
+#### 13. `detoxDisableWebKitSecurity`—Disable WebKit Security
 
-Disables WebKit security on iOS. Default is `false`.
+Disables WebKit security. Default is `false`.
 
 This is useful for testing web views with iframes that loads CORS-protected content.
 
@@ -352,11 +351,9 @@ To uninstall another app, specify its bundle id
 await device.uninstallApp('other.bundle.id');
 ```
 
-**Note:** For app state reset operations, consider using [`device.resetAppState()`](#deviceresetappstatebundleids) which is more efficient than uninstall/install cycles.
-
 ### `device.openURL({url, sourceApp[optional]})`
 
-Mock opening the app from URL. `sourceApp` is an optional **iOS-only** parameter to specify source application bundle id.
+Mock opening the app from URL. `sourceApp` is an optional parameter to specify source application bundle id.
 
 Read more in [Mocking Open with URL](../guide/mocking-open-with-url.md) section.
 Check out Detox’s [own test suite](https://github.com/wix/Detox/tree/a9a09246c05733f6b91cfcc0dba05a4714abca92/detox/test/e2e/15.urls.test.js)
@@ -368,7 +365,7 @@ Mock handling of a user notification previously received in the system, while th
 Read more in [Mocking User Notifications](../guide/mocking-user-notifications.md) section.
 Check out Detox’s [own test suite](https://github.com/wix/Detox/tree/a9a09246c05733f6b91cfcc0dba05a4714abca92/detox/test/e2e/11.user-notifications.test.js)
 
-### `device.sendUserActivity(params)` **iOS Only**
+### `device.sendUserActivity(params)`
 
 Mock handling of received user activity when app is in foreground.
 Read more in [Mocking User Activity](../guide/mocking-user-activity.md) section.
@@ -384,11 +381,9 @@ Check out Detox’s [own test suite.](https://github.com/wix/Detox/tree/a9a09246
 
 ### `device.setLocation(lat, lon)`
 
-Sets the simulator/emulator location to the given latitude and longitude.
+Sets the simulator location to the given latitude and longitude.
 
-> On iOS `setLocation` depends on `xcrun simctl`, and we recommend using its latest version.
->
-> On Android `setLocation` will work with both Android Emulator (bundled with Android development tools) and Genymotion. The correct permissions must be set in your app manifest.
+> `setLocation` depends on `xcrun simctl`, and we recommend using its latest version.
 
 ```js
 await device.setLocation(32.0853, 34.7818);
@@ -433,11 +428,9 @@ await device.setURLBlacklist(['.*127.0.0.1.*', '.*my.ignored.endpoint.*']);
 
 ### `device.resetAppState([...bundleIds])`
 
-Resets the app state by clearing app data and restoring it to a clean state.
+Restores the app to a clean state.
 
-On Android, this command clears the app's data using the `pm clear` command, effectively resetting the app to its initial installed state without uninstalling it. **After clearing, Detox automatically restores all runtime permissions** (requires Android 15+). On older Android versions, you'll see a warning suggesting to update to Android 15+.
-
-On iOS, Detox uses a fallback that uninstalls and installs your app again to achieve a clean state.
+Detox uninstalls and installs your app again to achieve a clean state.
 
 ```js
 // Reset current app state
@@ -450,7 +443,7 @@ await device.resetAppState('com.example.app');
 await device.resetAppState('com.app1', 'com.app2');
 ```
 
-### `device.resetContentAndSettings()` **iOS Only**
+### `device.resetContentAndSettings()`
 
 Resets the Simulator to clean state (like the Simulator > Reset Content and Settings... menu item), especially removing
 previously set permissions.
@@ -461,7 +454,7 @@ await device.resetContentAndSettings();
 
 ### `device.getPlatform()`
 
-Returns the current device, `ios` or `android`.
+Returns the platform of the current device: `ios`.
 
 ```js
 if (device.getPlatform() === 'ios') {
@@ -469,48 +462,40 @@ if (device.getPlatform() === 'ios') {
 }
 ```
 
-### `device.tap(point, shouldIgnoreStatusBar)`
+### `device.tap(point)`
 
 Perform a tap at arbitrary coordinates on the device's screen.
 
 #### tap parameters
 
-- `point` — Coordinates in the element's coordinate space (default value: `{x: 100, y: 100}`, platforms: Android & IOS) <br/>
-- `shouldIgnoreStatusBar` — Coordinates will be measured starting from under the status bar (default value: `true`, platform: Android) <br/>
+- `point` — Coordinates in the element's coordinate space (default value: `{x: 100, y: 100}`) <br/>
 
 #### tap examples
 
 ```js
 
 await device.tap();
-await device.tap({ x: 100, y: 150 }, false);
 await device.tap({ x: 100, y: 150 });
-await device.tap(false);
 
 ```
 
-### `device.longPress(point, duration, shouldIgnoreStatusBar)`
+### `device.longPress(point, duration)`
 
 Perform a long press at arbitrary coordinates on the device's screen. Custom press duration if needed.
 
 #### longPress parameters
 
-- `point` — Coordinates in the element's coordinate space (default value: `{x: 100, y: 100}`, platforms: Android & IOS) <br/>
-- `duration` — Custom press duration time, in milliseconds. (default values: Android: Standard long-press duration.  IOS: 1000 milliseconds, platforms: Android & IOS) <br/>
-- `shouldIgnoreStatusBar` — Coordinates will be measured starting from under the status bar (default value: `true`, platform: Android) <br/>
+- `point` — Coordinates in the element's coordinate space (default value: `{x: 100, y: 100}`) <br/>
+- `duration` — Custom press duration time, in milliseconds. (default value: 1000 milliseconds) <br/>
 
 #### longPress examples
 
 ```js
 
 await device.longPress();
-await device.longPress({ x: 100, y: 150 }, 2000, false);
 await device.longPress({ x: 100, y: 150 }, 2000);
-await device.longPress(2000, false);
-await device.longPress({ x: 100, y: 150 }, false);
 await device.longPress({ x: 100, y: 150 });
 await device.longPress(2000);
-await device.longPress(false);
 
 ```
 
@@ -520,7 +505,7 @@ Takes a screenshot of the device. For full details on taking screenshots with De
 
 ### `device.captureViewHierarchy([name])`
 
-**iOS Only.** Saves a view hierarchy snapshot (`*.viewhierarchy`) of the
+Saves a view hierarchy snapshot (`*.viewhierarchy`) of the
 currently opened application to a temporary folder and schedules putting it to
 the artifacts' folder upon the completion of the current test. The file can be
 opened later in Xcode 12.0 and above.
@@ -550,11 +535,11 @@ The `shouldInjectTestIds` parameter is optional and defaults to `false`. When se
 const viewHierarchyXml = await device.generateViewHierarchyXml();
 ```
 
-### `device.shake()` **iOS Only**
+### `device.shake()`
 
 Simulate shake
 
-### `device.setBiometricEnrollment(bool)` **iOS Only**
+### `device.setBiometricEnrollment(bool)`
 
 Toggles device enrollment in biometric authentication (Touch ID or Face ID).
 
@@ -564,27 +549,27 @@ await device.setBiometricEnrollment(true);
 await device.setBiometricEnrollment(false);
 ```
 
-### `device.matchFace()` **iOS Only**
+### `device.matchFace()`
 
 Simulates the success of a face match via Face ID
 
-### `device.unmatchFace()` **iOS Only**
+### `device.unmatchFace()`
 
 Simulates the failure of face match via Face ID
 
-### `device.matchFinger()` **iOS Only**
+### `device.matchFinger()`
 
 Simulates the success of a finger match via Touch ID
 
-### `device.unmatchFinger()` **iOS Only**
+### `device.unmatchFinger()`
 
 Simulates the failure of a finger match via Touch ID
 
-### `device.clearKeychain()` **iOS Only**
+### `device.clearKeychain()`
 
 Clears the device keychain
 
-### `device.setStatusBar()` **iOS Only**
+### `device.setStatusBar()`
 
 Override simulator’s status bar. Available options:
 
@@ -612,29 +597,6 @@ await device.setStatusBar({
 });
 ```
 
-### `device.resetStatusBar()` **iOS Only**
+### `device.resetStatusBar()`
 
 Resets any override in simulator’s status bar.
-
-### `device.reverseTcpPort()` **Android Only**
-
-Reverse a TCP port from the device (guest) back to the host-computer, as typically done with the `adb reverse` command. The end result would be that all network requests going from the device to the specified port will be forwarded to the computer.
-
-### `device.unreverseTcpPort()` **Android Only**
-
-Clear a _reversed_ TCP-port (e.g. previously set using `device.reverseTcpPort()`).
-
-### `device.pressBack()` **Android Only**
-
-Simulate press back button.
-
-```js
-await device.pressBack();
-```
-
-### `device.getUiDevice()` **Android Only**
-
-Exposes [`UiAutomator`’s `UiDevice` API](https://developer.android.com/reference/androidx/test/uiautomator/UiDevice).
-**This is not a part of the official Detox API**, it may break and change whenever an update to `UiDevice` or `UiAutomator` Gradle dependencies (`androidx.test.uiautomator:uiautomator`) is introduced.
-
-[`UiDevice`'s autogenerated code](https://github.com/wix/Detox/tree/a9a09246c05733f6b91cfcc0dba05a4714abca92/detox/src/android/espressoapi/UIDevice.js)

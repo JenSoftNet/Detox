@@ -29,22 +29,13 @@ Please select type of your mobile application before you start the tutorial:
 ## React Native CLI Quickstart
 
 Your first step would be to complete the
-[📚 React Native CLI Quickstart Guide](https://reactnative.dev/docs/next/environment-setup) for iOS/Android/both (depending
-on your use case).
-
-:::info Note
-
-Mind that for Android, we have an equivalent [environment setup guide](../guide/android-dev-env.md), which is a bit different,
-but more comprehensive. Use your judgement and take what's most suitable for your environment from both guides. For
-example, there is more than one way to install the right Java Development Kit.
-
-:::
+[📚 React Native CLI Quickstart Guide](https://reactnative.dev/docs/next/environment-setup) for iOS.
 
 ![RN Env](../img/rn-env.png)
 
 <p>
     Open the link above and switch there to <b>React Native CLI Quickstart</b> tab to see
-    the interactive tutorial for <b>Development OS</b> and <b>Target OS</b> of your choice.
+    the interactive tutorial for iOS.
 </p>
 
 <p>

@@ -166,7 +166,7 @@ const config = {
         }
       },
       prism: {
-        additionalLanguages: ['gradle', 'ini', 'java'],
+        additionalLanguages: ['ini', 'java'],
         theme: lightCodeTheme,
         darkTheme: darkCodeTheme
       },

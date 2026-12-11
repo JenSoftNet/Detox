@@ -33,13 +33,7 @@ const innerElement = myWebView.element(by.web.id('inner_element_identifier'));
 await expect(innerElement).toHaveText('Hello World!');
 ```
 
-### `web(nativeMatcher).atIndex(index).element(matcher)` (iOS only)
-
-:::note
-
-This matcher is available for iOS only. See [this GitHub issue](https://github.com/wix/Detox/issues/4398) for more information.
-
-:::
+### `web(nativeMatcher).atIndex(index).element(matcher)`
 
 If you have multiple web views on the screen and you want to interact with a specific web view, you can use the `atIndex()` method to choose the web view at the specified index.
 
@@ -63,9 +57,9 @@ Web view matchers are used to find elements within a web view:
 - [`by.web.href()`]
 - [`by.web.hrefContains()`]
 - [`by.web.tag()`]
-- [`by.web.value()`] (iOS only)
-- [`by.web.label()`] (iOS only, supports [`asSecured()`])
-- [`by.web.type()`] (iOS only, [`asSecured()`] only)
+- [`by.web.value()`]
+- [`by.web.label()`] (supports [`asSecured()`])
+- [`by.web.type()`] ([`asSecured()`] only)
 - [`atIndex()`]
 
 ### `by.web.id(id)`
@@ -116,12 +110,6 @@ Match elements with the specified `href`.
 web.element(by.web.href('https://example.com'));
 ```
 
-:::note
-
-You might face issues with this matcher on Android. Check [this GitHub issue](https://github.com/wix/Detox/issues/4398) for more information.
-
-:::
-
 ### `by.web.hrefContains(href)`
 
 Match elements that contain the specified `href`.
@@ -129,12 +117,6 @@ Match elements that contain the specified `href`.
 ```js
 web.element(by.web.hrefContains('example'));
 ```
-
-:::note
-
-You might face issues with this matcher on Android. Check [this GitHub issue](https://github.com/wix/Detox/issues/4398) for more information.
-
-:::
 
 ### `by.web.tag(tag)`
 
@@ -146,12 +128,6 @@ web.element(by.web.tag('h1'));
 
 ### `by.web.value(value)`
 
-:::note
-
-This matcher is available for **iOS only** at the moment.
-
-:::
-
 Match elements with the specified value.
 
 ```js
@@ -162,7 +138,7 @@ web.element(by.web.value('value'));
 
 :::note
 
-This matcher is available for **iOS only** at the moment and supports [`asSecured()`].
+This matcher supports [`asSecured()`].
 
 :::
 
@@ -172,7 +148,7 @@ Match elements with the specified label.
 web.element(by.web.label('label'));
 ```
 
-Supports [`asSecured()`] on **iOS only**:
+Supports [`asSecured()`]:
 
 ```js
 web.element(by.web.label('label')).asSecured();
@@ -182,7 +158,7 @@ web.element(by.web.label('label')).asSecured();
 
 :::note
 
-This matcher is available for **iOS only** at the moment and supported with [`asSecured()`] only.
+This matcher is supported with [`asSecured()`] only.
 
 :::
 
@@ -229,7 +205,7 @@ Tap the element.
 await web.element(by.web.id('identifier')).tap();
 ```
 
-Supports [`asSecured()`] on **iOS only**:
+Supports [`asSecured()`]:
 
 ```js
 await web.element(by.web.label('Submit')).asSecured().tap();
@@ -245,19 +221,13 @@ Type the specified text into the element.
 await web.element(by.web.id('identifier')).typeText('Hello World!');
 ```
 
-Supports [`asSecured()`] on **iOS only**:  
+Supports [`asSecured()`]:  
 
 ```js
 await web.element(by.web.type('textField')).asSecured().typeText('Hello World!');
 ```
 
-:::note
-
-The `isContentEditable` parameter is currently necessary for content-editable elements only on Android.
-
-On iOS, Detox automatically detects content-editable elements regardless of this parameter.
-
-:::
+Detox automatically detects content-editable elements regardless of the `isContentEditable` parameter.
 
 ### `replaceText(text)`
 
@@ -267,19 +237,13 @@ Replace the text of the element with the specified text.
 await web.element(by.web.id('identifier')).replaceText('Hello World!');
 ```
 
-Supports [`asSecured()`] on **iOS only**:
+Supports [`asSecured()`]:
 
 ```js
 await web.element(by.web.type('textField')).asSecured().replaceText('Hello World!');
 ```
 
-:::note
-
-This action is currently not supported for content-editable elements on Android.
-
-On iOS, Detox automatically detects content-editable elements and replaces their text.
-
-:::
+Detox automatically detects content-editable elements and replaces their text.
 
 ### `clearText()`
 
@@ -289,19 +253,13 @@ Clear the text of the element.
 await web.element(by.web.id('identifier')).clearText();
 ```
 
-Supports [`asSecured()`] on **iOS only**:
+Supports [`asSecured()`]:
 
 ```js
 await web.element(by.web.type('textField')).asSecured().clearText();
 ```
 
-:::note
-
-This action is currently not supported for content-editable elements on Android.
-
-On iOS, Detox automatically detects content-editable elements and clears their text.
-
-:::
+Detox automatically detects content-editable elements and clears their text.
 
 ### `selectAllText()`
 
@@ -311,13 +269,7 @@ Select all the text of the element.
 await web.element(by.web.id('identifier')).selectAllText();
 ```
 
-:::note
-
-This action is currently supported for content-editable elements only on Android.
-
-On iOS, Detox can select all the text of any element that supports it (for example, an input element).
-
-:::
+Detox can select all the text of any element that supports it (for example, an input element).
 
 ### `getText()`
 
@@ -351,13 +303,7 @@ Move the input cursor to the end of the element's content.
 await web.element(by.web.id('identifier')).moveCursorToEnd();
 ```
 
-:::note
-
-This action is currently supported for content-editable elements only on Android.
-
-On iOS, Detox can move the cursor to the end of any element that supports it (for example, an input element).
-
-:::
+Detox can move the cursor to the end of any element that supports it (for example, an input element).
 
 ### `runScript(script[, args])`
 
@@ -391,8 +337,6 @@ const url = await web.element(by.web.id('identifier')).getCurrentUrl();
 :::note
 
 Although this action returns the URL of the presented web document, it can be called from an inner element only (for example, an iframe id or the HTML) and not from the root native web view element itself.
-
-You might face issues with this action on Android. Check [this GitHub issue](https://github.com/wix/Detox/issues/4398) for more information.
 
 :::
 
@@ -434,17 +378,11 @@ Assert that the element exists.
 await expect(web.element(by.web.id('identifier'))).toExist();
 ```
 
-Supports [`asSecured()`] on **iOS only**:
+Supports [`asSecured()`]:
 
 ```js
 await expect(web.element(by.web.label('Hello World!')).asSecured()).toExist();
 ```
-
-:::note
-
-You might face issues with this expectation on Android. Check [this GitHub issue](https://github.com/wix/Detox/issues/4398) for more information.
-
-:::
 
 ### `not`
 
@@ -454,7 +392,7 @@ Negate the expectation.
 await expect(web.element(by.web.id('identifier'))).not.toHaveText('Hello World!');
 ```
 
-Supports [`asSecured()`] on **iOS only**:
+Supports [`asSecured()`]:
 
 ```js
 await expect(web.element(by.web.label('Hello World!')).asSecured().atIndex(1)).not.toExist();
@@ -550,4 +488,4 @@ Use `asSecured()` for web pages with secured protocols when regular Detox intera
 
 [`asSecured()`]: webviews.md#assecured
 
-[`detoxDisableWebKitSecurity`]: device.md#12-detoxdisablewebkitsecuritydisable-webkit-security-ios-only
+[`detoxDisableWebKitSecurity`]: device.md#13-detoxdisablewebkitsecuritydisable-webkit-security

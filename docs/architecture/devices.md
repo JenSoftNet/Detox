@@ -1,6 +1,6 @@
 # Device Management
 
-The device subsystem handles allocation, lifecycle, and interaction with iOS simulators, Android emulators, and cloud devices.
+The device subsystem handles allocation, lifecycle, and interaction with iOS simulators.
 
 ## Architecture Overview
 
@@ -32,45 +32,22 @@ src/devices/
 │   ├── DeviceList.js           # Available devices tracking
 │   ├── DeviceRegistry.js       # Lock-based device registry
 │   ├── drivers/
-│   │   ├── ios/
-│   │   │   └── SimulatorAllocDriver.js
-│   │   └── android/
-│   │       ├── emulator/
-│   │       │   └── EmulatorAllocDriver.js
-│   │       ├── attached/
-│   │       │   └── AttachedAndroidAllocDriver.js
-│   │       └── genycloud/
-│   │           └── GenyAllocDriver.js
+│   │   └── ios/
+│   │       └── SimulatorAllocDriver.js
 │   └── factories/
 │       ├── ios.js
-│       ├── android.js
 │       └── external.js
 ├── runtime/
 │   ├── RuntimeDevice.js        # Main device abstraction
 │   └── drivers/
 │       ├── DeviceDriverBase.js
-│       ├── ios/
-│       │   ├── IosDriver.js
-│       │   └── SimulatorDriver.js
-│       └── android/
-│           ├── AndroidDriver.js
-│           ├── emulator/
-│           │   └── EmulatorDriver.js
-│           ├── attached/
-│           │   └── AttachedAndroidDriver.js
-│           └── genycloud/
-│               └── GenyCloudDriver.js
+│       └── ios/
+│           ├── IosDriver.js
+│           └── SimulatorDriver.js
 ├── common/
 │   └── drivers/
-│       ├── ios/tools/
-│       │   └── AppleSimUtils.js
-│       └── android/
-│           ├── exec/
-│           │   ├── ADB.js
-│           │   └── AAPT.js
-│           └── tools/
-│               ├── Instrumentation.js
-│               └── AppInstallHelper.js
+│       └── ios/tools/
+│           └── AppleSimUtils.js
 ├── cookies/
 │   └── index.js                # Device state serialization
 └── validation/
@@ -82,9 +59,6 @@ src/devices/
 | Type | Config Value | Platform | Description |
 |------|--------------|----------|-------------|
 | iOS Simulator | `ios.simulator` | iOS | Xcode simulators |
-| Android Emulator | `android.emulator` | Android | AVD emulators |
-| Android Attached | `android.attached` | Android | USB-connected devices |
-| Genycloud | `android.genycloud` | Android | Genymotion cloud instances |
 
 ## Allocation System
 
@@ -148,18 +122,6 @@ Each device type has a specialized allocation driver:
 - Creates simulators if needed
 - Handles simulator lifecycle
 
-**EmulatorAllocDriver** (`src/devices/allocation/drivers/android/emulator/EmulatorAllocDriver.js`):
-
-- Validates AVD existence
-- Launches emulators with appropriate flags
-- Assigns unique ports
-
-**GenyAllocDriver** (`src/devices/allocation/drivers/android/genycloud/GenyAllocDriver.js`):
-
-- Communicates with Genymotion cloud API
-- Provisions cloud instances
-- Handles instance lifecycle
-
 ## Runtime Device
 
 ### RuntimeDevice (`src/devices/runtime/RuntimeDevice.js`)
@@ -198,12 +160,8 @@ class RuntimeDevice {
 
 ```text
 DeviceDriverBase
-├── IosDriver
-│   └── SimulatorDriver
-└── AndroidDriver
-    ├── EmulatorDriver
-    ├── AttachedAndroidDriver
-    └── GenyCloudDriver
+└── IosDriver
+    └── SimulatorDriver
 ```
 
 **DeviceDriverBase** (`src/devices/runtime/drivers/DeviceDriverBase.js`):
@@ -234,29 +192,6 @@ class AppleSimUtils {
 }
 ```
 
-### Android Tools
-
-**ADB** (`src/devices/common/drivers/android/exec/ADB.js`):
-
-```javascript
-class ADB {
-  async devices() { /* adb devices */ }
-  async install(deviceId, apkPath) { /* adb install */ }
-  async shell(deviceId, command) { /* adb shell */ }
-  async forward(deviceId, local, remote) { /* adb forward */ }
-}
-```
-
-**Instrumentation** (`src/devices/common/drivers/android/tools/Instrumentation.js`):
-
-```javascript
-class Instrumentation {
-  async launch(deviceId, bundleId, testRunner, args) {
-    // am instrument -w -r ...
-  }
-}
-```
-
 ## Device Lifecycle
 
 ### Allocation Flow
@@ -278,9 +213,7 @@ class Instrumentation {
 3. DeviceAllocator.postAllocate(cookie, configs)
    │
    ├── Platform-specific device setup
-   │   ├── iOS: Boot simulator, clean app cache
-   │   └── Android: Wait for boot, disable animations,
-   │       unlock screen, configure System UI
+   │   └── Boot simulator, clean app cache
    │
    └── Return enriched DeviceCookie
 
@@ -310,8 +243,7 @@ class Instrumentation {
    │   └── User-provided args
    │
    ├── Platform-specific launch
-   │   ├── iOS: xcrun simctl launch
-   │   └── Android: am instrument
+   │   └── xcrun simctl launch
    │
    └── Wait for app connection
        └── client.waitUntilReady()
@@ -352,14 +284,6 @@ class IosSimulatorEnvValidator {
   }
 }
 
-// Android validator
-class AndroidEmulatorEnvValidator {
-  async validate() {
-    // Check ANDROID_HOME
-    // Verify ADB installation
-    // Validate emulator availability
-  }
-}
 ```
 
 ## Event Emission
@@ -403,18 +327,6 @@ module.exports = {
         type: 'iPhone 15 Pro',
       },
     },
-    emulator: {
-      type: 'android.emulator',
-      device: {
-        avdName: 'Pixel_4_API_30',
-      },
-    },
-    genycloud: {
-      type: 'android.genycloud',
-      device: {
-        recipeUUID: '...',
-      },
-    },
   },
 };
 ```
@@ -423,4 +335,3 @@ module.exports = {
 
 - [ARCHITECTURE.md](../../ARCHITECTURE.md) - Main architecture overview
 - [docs/config/devices.mdx](../config/devices.mdx) - Device configuration reference
-- [docs/guide/android-dev-env.md](../guide/android-dev-env.md) - Android setup guide

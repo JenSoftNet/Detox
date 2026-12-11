@@ -85,9 +85,9 @@ A simple table:
 
 | Dummy Params | Details of Dummy Text Data                                                                                                                                                                                                          |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`       | **Required.** String Literal. Dummy property to discern device types: dummy.simulator, dummy.emulator, dummy.attached, dummy.genydummy etc.                                                                                         |
-| device       | **Required.** Object. Device query, e.g. `{ "byType": "dummy_phone" }` for dummy simulator, `{ "avdName": "dummy_avd" }` for dummy emulator or `{ "adbName": "<pattern>" }` for attached dummy device with name matching the regex. |
-| `bootArgs`   | _Optional. String. Supported by dummy.simulator and dummy.emulator only_ <br/> Supply an extra String of arguments to dummy_simctl boot ... or emulator -verbose ... @AVD_Name.                                                     |
+| `type`       | **Required.** String Literal. Dummy property to discern device types: dummy.simulator, dummy.genydummy etc.                                                                                         |
+| device       | **Required.** Object. Device query, e.g. `{ "byType": "dummy_phone" }` for dummy simulator. |
+| `bootArgs`   | _Optional. String. Supported by dummy.simulator only_ <br/> Supply an extra String of arguments to dummy_simctl boot ...                                                     |
 
 A workaround for displaying images side by side:
 
@@ -98,7 +98,7 @@ A workaround for displaying images side by side:
 
 :::caution
 
-Rhoncus magna eget, pellentesque auguerhoncus magna eget, pellentesque augue **Android** due to DUMMY issues:
+Rhoncus magna eget, pellentesque auguerhoncus magna eget, pellentesque augue **iOS** due to DUMMY issues:
 
 - [rhoncus magna eget, pellentesque auguerhoncus magna eget](#)
 - [Curabitur euismod, arcu eu commodo tincidunt, est eros auctor augue](#)
