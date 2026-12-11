@@ -35,8 +35,8 @@ const RETRIES_FLAG = '--retries';
 
 /** The value of `--retries`: a whole non-negative number. */
 function parseRetries(value: string | undefined): number {
-  const retries = value === undefined || value.trim() === '' ? Number.NaN : Number(value);
-  if (!Number.isInteger(retries) || retries < 0) {
+  const retries = value !== undefined && /^\d+$/.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isSafeInteger(retries)) {
     throw new UsageError(`${RETRIES_FLAG} must be a whole non-negative number — got ${JSON.stringify(value ?? '')}`);
   }
   return retries;

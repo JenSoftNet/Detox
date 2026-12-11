@@ -75,8 +75,8 @@ reachable without detox having to learn it, so \`detox test --headless x.js\`
 hands --headless to the runner and the runner's own answer is the accurate one.
 
 \`detox test --retries <n>\` (or \`testRunner.retries\`) runs each failed test
-file up to <n> more times. It needs \`runner: 'detox/runners/jest/runner'\`
-in your jest config.
+file up to <n> more times (env mirror: DETOX_RETRIES). It needs
+\`runner: 'detox/runners/jest/runner'\` in your jest config.
 
 \`detox test\` starts or attaches to a detached local helper when
 \`client.server\` is absent. Set \`server.autostart: false\` to keep the

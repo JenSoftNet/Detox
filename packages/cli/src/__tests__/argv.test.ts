@@ -41,7 +41,7 @@ describe('splitCliArgv', () => {
     });
     expect(splitCliArgv(['--retries=0']).retries).toBe(0);
     expect(splitCliArgv(['a.test.js']).retries).toBeUndefined();
-    for (const argv of [['--retries'], ['--retries', 'x'], ['--retries=-1'], ['--retries=1.5'], ['--retries=']]) {
+    for (const argv of [['--retries'], ['--retries', 'x'], ['--retries=-1'], ['--retries=1.5'], ['--retries='], ['--retries', '1e1'], ['--retries=0x2']]) {
       expect(() => splitCliArgv(argv)).toThrow('--retries must be a whole non-negative number');
     }
   });

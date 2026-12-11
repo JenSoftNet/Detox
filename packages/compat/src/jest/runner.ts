@@ -53,7 +53,7 @@ interface JestRunnerModule {
 
 const TestRunner = requireFromProject<JestRunnerModule>(
   'jest-runner',
-  'it ships with jest, which must be a dependency of your project (the detox tarball bundles no jest)',
+  'it ships with jest; add jest-runner to your devDependencies when your package manager does not expose it',
 ).default;
 
 /** `DETOX_RETRIES` as a number of extra attempts; anything but a whole non-negative number refuses. */
