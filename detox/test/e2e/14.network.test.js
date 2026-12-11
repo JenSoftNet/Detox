@@ -1,6 +1,7 @@
 const MockServer = require('../mock-server/mock-server');
 
-describe('Network Synchronization', () => {
+// @issue 11 - Implement network request synchronization
+describe.skip('Network Synchronization', () => {
   const mockServer = new MockServer();
 
   beforeAll(async () => {

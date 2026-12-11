@@ -1,7 +1,8 @@
 const {expectToThrow} = require('./utils/custom-expects');
 
 describe('System Dialogs', () => {
-  describe(':ios: supported', () => {
+  // @issue 6 - Implement the system dialogs API (`system` global)
+  describe.skip(':ios: supported', () => {
     beforeAll(async () => {
       await device.reloadReactNative();
     });

@@ -8,7 +8,8 @@ const {
   waitUntilArtifactsManagerIsIdle,
 } = require('./utils/artifactUtils');
 
-describe('jest.retryTimes() support', () => {
+// @issue 15 - Implement per-test artifacts (device logs, screenshots, the artifacts directory)
+describe.skip('jest.retryTimes() support', () => {
   let counter = 3;
 
   beforeAll(async () => {

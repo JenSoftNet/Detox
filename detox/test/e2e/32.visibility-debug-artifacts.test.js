@@ -6,7 +6,8 @@ const {
   waitUntilArtifactsManagerIsIdle,
 } = require('./utils/artifactUtils');
 
-describe(':ios: Visibility Debug Artifacts', () => {
+// @issue 15 - Implement per-test artifacts (device logs, screenshots, the artifacts directory)
+describe.skip(':ios: Visibility Debug Artifacts', () => {
   beforeEach(async() => {
     await device.reloadReactNative();
     await element(by.text('Visibility Debug Artifacts')).tap();

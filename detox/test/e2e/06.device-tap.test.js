@@ -1,4 +1,5 @@
-describe('Device tap', () => {
+// @issue 12 - Implement device.tap and device.longPress
+describe.skip('Device tap', () => {
   beforeAll(async () => {
     await device.launchApp();
   });

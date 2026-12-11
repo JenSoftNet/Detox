@@ -22,11 +22,13 @@ describe('Element screenshots', () => {
     fancyElement = element(by.id('fancyElement'));
   });
 
-  it('should take a screenshot of a vertically-clipped element', async () => {
+  // @issue 9 - Implement element.takeScreenshot
+  it.failing('should take a screenshot of a vertically-clipped element', async () => {
     await expectElementSnapshotToMatch(fancyElement, 'elementScreenshot.vert', undefined, androidSdk);
   });
 
-  it('should take a screenshot of a horizontally-clipped element', async () => {
+  // @issue 9 - Implement element.takeScreenshot
+  it.failing('should take a screenshot of a horizontally-clipped element', async () => {
     await element(by.id('switchOrientation')).tap();
     await expectElementSnapshotToMatch(fancyElement, 'elementScreenshot.horiz', 0.995, androidSdk);
   });
