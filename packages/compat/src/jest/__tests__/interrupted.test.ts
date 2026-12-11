@@ -8,6 +8,9 @@ describe('the interrupted-call line (spec 020)', () => {
     expect(interruptedLine('launchApp', new AbortError(undefined, { waiting: { on: 'spawning', forMs: 12 } }))).toBe(
       'Interrupted: launchApp — spawning for 12ms',
     );
+    expect(
+      interruptedLine('invoke', new AbortError(undefined, { waiting: { on: 'app-reply', forMs: 120000, busy: ['timers', 'ui'] } })),
+    ).toBe('Interrupted: invoke — app-reply for 120000ms, the app is busy with: timers, ui');
     expect(interruptedLine('launchApp', new AbortError(undefined, { outcome: 'undone' }))).toBeUndefined();
     expect(interruptedLine('launchApp', null)).toBeUndefined();
   });

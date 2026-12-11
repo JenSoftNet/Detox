@@ -15,16 +15,24 @@ export interface TrackedCall {
   call: Promise<unknown>;
 }
 
+/** The `details.waiting` of a cancelled call's answer, as far as the report reads it. */
+interface InterruptedWaiting {
+  on?: unknown;
+  forMs?: unknown;
+  busy?: unknown;
+}
+
 /**
  * `Interrupted: <method> — <on> for <N>ms` for a cancelled call whose answer
  * carried `details.waiting`; `undefined` for anything else. Duck-typed: the
  * rejection may come from another bundle's `AbortError`.
  */
 export function interruptedLine(method: string, error: unknown): string | undefined {
-  const carrier = error as { code?: unknown; details?: { waiting?: { on?: unknown; forMs?: unknown } } } | null;
+  const carrier = error as { code?: unknown; details?: { waiting?: InterruptedWaiting } } | null;
   const waiting = carrier?.code === DetoxErrorCode.DETOX_ABORTED ? carrier.details?.waiting : undefined;
   if (typeof waiting?.on !== 'string' || typeof waiting.forMs !== 'number') return undefined;
-  return `Interrupted: ${method} — ${waiting.on} for ${String(Math.round(waiting.forMs))}ms`;
+  const busy = Array.isArray(waiting.busy) && waiting.busy.length > 0 ? `, the app is busy with: ${waiting.busy.join(', ')}` : '';
+  return `Interrupted: ${method} — ${waiting.on} for ${String(Math.round(waiting.forMs))}ms${busy}`;
 }
 
 /**
