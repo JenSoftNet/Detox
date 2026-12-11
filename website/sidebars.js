@@ -130,16 +130,6 @@ const sidebars = {
     'contributing',
     {
       type: 'category',
-      label: 'Questions & Answers',
-      items: [
-        'contributing/questions/asking-questions',
-        'contributing/questions/answering-questions',
-      ]
-    },
-    'contributing/reporting-bugs',
-    'contributing/feature-requests',
-    {
-      type: 'category',
       label: 'Code Changes',
       items: [
         'contributing/code/overview',
@@ -147,7 +137,6 @@ const sidebars = {
         'contributing/code/building-and-testing',
         'contributing/code/example-projects',
         'contributing/code/submitting-pull-requests',
-        'contributing/code/reviewing-pull-requests',
       ]
     },
     'contributing/documentation',

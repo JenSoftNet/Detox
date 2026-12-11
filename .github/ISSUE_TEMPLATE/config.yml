@@ -1,5 +1,1 @@
 blank_issues_enabled: false
-contact_links:
-  - name: "🛟 I Need Help - Post on Stack-Overflow"
-    url: https://stackoverflow.com/questions/tagged/detox
-    about: Look up or post your problem on Stack-Overflow (we have a dedicated tag!).

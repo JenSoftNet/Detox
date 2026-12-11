@@ -1,6 +1,6 @@
 name: "🐞 Bug Report - Other"
-description: Report a bug to help us improve Detox
-labels: ["type: bug 🐞", "status: triage"]
+description: Report a bug
+labels: ["type: bug 🐞"]
 body:
   - type: markdown
     attributes:
@@ -39,7 +39,7 @@ body:
   - type: textarea
     id: reproduction
     attributes:
-      label: Help us reproduce this issue!
+      label: Steps to reproduce
       description: "Provide the steps necessary to reproduce the issue. If you are seeing a regression, try to provide the last known version where the issue did not reproduce.\n\n
       If possible, provide an example project that reproduces the issue. You can fork the Detox repo and make the necessary changes to our own [example project](https://github.com/JenSoftNet/Detox/tree/master/examples/demo-react-native)."
   - type: textarea

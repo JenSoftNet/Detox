@@ -46,7 +46,7 @@ const config = {
           authorsMapPath: 'authors.yml',
           blogTitle: 'Blog',
           blogDescription:
-            'All the important updates and announcements from Detox crew, tips and tricks and everything else that you don\'t want to miss.',
+            'Detox announcements.',
           blogSidebarCount: 5,
           blogSidebarTitle: 'All our posts',
           routeBasePath: 'blog',
@@ -137,12 +137,8 @@ const config = {
             ]
           },
           {
-            title: 'Support',
+            title: 'Issues',
             items: [
-              {
-                label: 'Ask a question on Stack Overflow',
-                href: 'https://stackoverflow.com/questions/tagged/detox'
-              },
               {
                 label: 'Create new issue on Github',
                 href: 'https://github.com/JenSoftNet/Detox/issues/new/choose'

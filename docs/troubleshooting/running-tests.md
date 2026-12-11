@@ -34,7 +34,7 @@ This can be a result of various reasons. It is generally up to you to debug and 
 **If you _do_ see your app running on the device**
 
 - If the app fails to connect to the Detox test server: Refer to the device’s logs, which should contain messages about failed connection attempts (get them using the `--record-logs all` argument)
-- The app could be running without Detox native code injected. In this case, first, make sure you’re not trying to run in manual launch mode (where this behavior is valid). If so, examine the logs from the device (get them using the `--record-logs all` argument). If you see a crash related to Detox’s native code, you are welcome to report it on our GitHub tracker.
+- The app could be running without Detox native code injected. In this case, first, make sure you’re not trying to run in manual launch mode (where this behavior is valid). If so, examine the logs from the device (get them using the `--record-logs all` argument). If you see a crash related to Detox’s native code, you can open an issue on GitHub.
 - Try reading our [Debugging tutorial](../introduction/debugging.mdx).
 
 ## The test runs but the app looks stuck / test times-out
@@ -131,7 +131,7 @@ The first is supposed to show what is seen on screen. The second shows the inter
 
 If you are developing a React Native app, then the following applies. If, for instance, you see that tapping fails due to a view with `pointerEvents="none"` obscuring your target — well, the only solutions are: either to make the obscurer a descendant of your target (instead of being a sibling), or to tap on the parent container.
 
-If you see that your issue cannot be solved via testID replacement or a simple hierarchy rearrangement, then there’s a chance this is a bug in Detox. Make sure to provide your `ui.viewhierarchy` artifact, the generated `DETOX_VISIBILITY_*` pictures and a comprehensive description of the issue backed up with sound arguments.
+When opening an issue, attach the `ui.viewhierarchy` artifact, the generated `DETOX_VISIBILITY_*` pictures and a description.
 
 ## Explore More Options
 
@@ -151,7 +151,4 @@ Before opening a new issue, search the [list of issues](https://github.com/JenSo
 
 Before opening a new issue, please follow the entire troubleshooting guide and go over past issues.
 
-General usage questions should be opened on Stack Overflow, where the core Detox team is active and responds to questions:
-<https://stackoverflow.com/questions/tagged/detox>
-
-If you believe you are seeing a Detox issue, select the correct template from the options, and make sure to fill all requested information in the template. Omitting important information will likely result in a closed issue.
+To report a bug, select a template and fill in all the requested fields.

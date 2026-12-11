@@ -433,7 +433,6 @@ device.appLaunchArgs.shared.modify({ /* ... */ });
 ---
 
 The hard part is over now, congratulations on finishing the migration!
-Stay tuned for the upcoming minor releases leveraging the recent architectural changes in Detox.
 
 ## 19.2
 
