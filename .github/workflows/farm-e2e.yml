@@ -43,10 +43,45 @@ env:
   JS_WORKSPACES: root @jensoft-net/detox detox-compat @detox-remote/cli @detox-remote/core @detox-remote/driver-ios @detox-remote/perfetto @detox-remote/protocol detox-relay @detox-remote/server
 
 jobs:
+  # When both iOS products are cached, Linux passes them on and the Mac stays free.
+  native-cached:
+    name: iOS cache
+    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+    runs-on: ubuntu-latest
+    outputs:
+      hit: ${{ steps.fw.outputs.cache-hit == 'true' && steps.app.outputs.cache-hit == 'true' }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - name: Cache iOS framework
+        id: fw
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: detox/Detox-ios-*.tbz
+          key: ios-fw-ARM64-${{ hashFiles('detox/ios/**', 'detox/scripts/*ios*.sh') }}
+      - name: Cache test app
+        id: app
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: detox/test/ios/build/Build/Products/Release-iphonesimulator/example.app
+          key: test-app-ARM64-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/registerEarlyCrashIfNeeded.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
+      - if: steps.fw.outputs.cache-hit == 'true' && steps.app.outputs.cache-hit == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-framework
+          path: detox/Detox-ios-*.tbz
+          if-no-files-found: error
+      - if: steps.fw.outputs.cache-hit == 'true' && steps.app.outputs.cache-hit == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-app
+          path: detox/test/ios/build/Build/Products/Release-iphonesimulator/
+          if-no-files-found: error
+
   macos-native:
     name: iOS framework + test app
-    # The version PR of a release changes only version strings: CI passed on its source commit.
-    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+    # Skipped on the version PR of a release too, as native-cached is skipped there.
+    needs: native-cached
+    if: needs.native-cached.outputs.hit == 'false'
     # A repository variable may point this at a self-hosted Mac, e.g. ["self-hosted","m1max-build"].
     # Pull requests from forks always get a GitHub-hosted Mac.
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.MACOS_RUNNER && fromJSON(vars.MACOS_RUNNER) || 'macos-26' }}
@@ -127,7 +162,10 @@ jobs:
 
   pack:
     name: Pack
-    needs: [macos-native, linux-js]
+    needs: [native-cached, macos-native, linux-js]
+    if: >-
+      !cancelled() && needs.native-cached.result == 'success' && needs.linux-js.result == 'success' &&
+      (needs.macos-native.result == 'success' || needs.macos-native.result == 'skipped')
     runs-on: ubuntu-latest
     outputs:
       sha256: ${{ steps.pack.outputs.sha256 }}
@@ -167,7 +205,9 @@ jobs:
       group: m1max-farm
       cancel-in-progress: false
     # Never from a fork: forks get no OIDC token anyway, this makes it explicit.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      !cancelled() && needs.pack.result == 'success' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read
       id-token: write
