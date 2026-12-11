@@ -17,7 +17,7 @@ Fork of wix/Detox. Not affiliated with or endorsed by Wix.
 </p>
 <h1></h1>
 
-[![Released under the MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![PRs welcome!](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://jensoftnet.github.io/Detox/docs/contributing)
+[![Released under the MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## What Does a Detox Test Look Like?
 
@@ -61,15 +61,9 @@ The most difficult part of automated testing on mobile is the tip of the testing
 
 Detox was built from the ground up to support React Native projects.
 
-While Detox should work out of the box with any React Native version of the latest minor releases,
-the _official_ versions compatibility is provided according to the following:
+Compatible React Native versions:
 
 - **RN `v0.77.x` - `v0.84.x`:** Fully compatible with React Native's ["New Architecture"](https://reactnative.dev/docs/the-new-architecture/landing-page).
-  Newer RN versions might work with Detox, but they’ve not been thoroughly tested yet.
-
-Although we do not officially support older React Native versions, we do our best to keep Detox compatible with them.
-
-> In case of a problem with an unsupported version of React Native, please [submit an issue](https://github.com/JenSoftNet/Detox/issues/new/choose) and we will do our best to help out.
 
 ## Get Started with Detox
 
@@ -85,7 +79,7 @@ We believe that the only way to address the core difficulties with mobile end-to
 
 ## Contributing to Detox
 
-If you’re interested in helping out, please see issues tagged with the [<img src="docs/img/github-label-contributors.png">](https://github.com/JenSoftNet/Detox/labels/user%3A%20looking%20for%20contributors) label. If you have encountered a bug or would like to suggest a new feature, please open an issue.
+Bugs and feature ideas go to [GitHub Issues](https://github.com/JenSoftNet/Detox/issues).
 
 Dive into Detox core by reading the [Detox Contribution Guide](https://jensoftnet.github.io/Detox/docs/contributing).
 

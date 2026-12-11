@@ -1,13 +1,6 @@
 # Cucumber.js Integration
 
-:::note Community resource
-
-This is an article generously contributed [by the community][initial PR].
-Feel free to [contribute to it][Contributing] by submitting a pull request
-if you find any errors or have suggestions for improvements.
-If you have any questions, please get in touch with the author directly.
-
-:::
+This article was contributed [by the community][initial PR].
 
 [Cucumber] is a tool for running automated tests written in plain language.
 It can be integrated with Detox to run end-to-end tests for mobile applications
@@ -89,5 +82,3 @@ For more information on [Cucumber.js] please check out this [documentation][Cucu
 [`detox.onTestStart()`]: ../api/internals.mdx#onteststartevent-promise
 
 [`detox.onTestDone()`]: ../api/internals.mdx#ontestdoneevent-promise
-
-[Contributing]: ../contributing.md

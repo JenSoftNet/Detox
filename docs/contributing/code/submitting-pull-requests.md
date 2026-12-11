@@ -1,13 +1,5 @@
 # Submitting Pull Requests
 
-:::note
-
-Before creating a PR, it's recommended to consult with the Detox collaborators. Request a design review or assistance with planning the tests to ensure alignment with project goals.
-
-Open an [issue on GitHub].
-
-:::
-
 ## Fork the Repository
 
 - Fork the repository to your own GitHub account.
@@ -40,4 +32,3 @@ More details on good commit messages can be found [here](https://www.conventiona
 - Provide a clear description of your changes and any necessary context.
 
 [Documentation Changes]: ../documentation.md
-[issue on GitHub]: https://github.com/JenSoftNet/Detox/issues/new/choose

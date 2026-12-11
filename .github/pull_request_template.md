@@ -1,12 +1,5 @@
 ## Description
 
-<!--
-Thank you for contributing!
-
-Step 1: Before submitting a pull request that introduces a new functionality or fixes a bug,
-please open an issue where we could discuss the suggestion, problem - and potential ways to fix.
--->
-
 - This pull request addresses the issue described here: #<?>
 
 <!--

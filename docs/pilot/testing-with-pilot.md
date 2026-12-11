@@ -30,12 +30,6 @@ Below is an example of how to implement a `PromptHandler` using OpenAI's GPT-4 A
 
 You can adapt this code to work with other LLMs or services as needed. You may also find pre-built `PromptHandler` implementations for popular LLMs in the [Pilot repository on GitHub](https://github.com/wix-incubator/pilot).
 
-:::note Open for Contributions
-
-If you have implemented a `PromptHandler` for a specific LLM or service, consider contributing it to the [Wix Pilot GitHub Repository](https://github.com/wix-incubator/pilot) to help the community.
-
-:::
-
 ### Example of a `PromptHandler` for OpenAI's GPT-4
 
 ```javascript
@@ -180,8 +174,3 @@ it('should display the correct page title', async () => {
 ## Goal-Oriented Tests with `pilot.autoPilot`
 
 With the `pilot.autopilot` method, you can define the desired goal of your test, and Pilot will automatically generate the necessary actions and assertions to achieve that goal. This method focuses on the outcome, allowing you to create tests without having to specify each step manually.
-
-## Contributing to Pilot
-
-Contributions are welcome!
-Visit the [Pilot GitHub Repository](https://github.com/wix-incubator/pilot) to open issues or pull requests if they are relevant to the core-library functionality or open a it under [Detox repository](https://github.com/JenSoftNet/Detox) if it is related to Detox-Pilot integration or if you are not sure where the issue should be opened.
