@@ -10,7 +10,17 @@ name: Farm e2e (iOS)
 on:
   push:
     branches: [master]
+  # Only pull requests are filtered: a release needs this run on its exact master commit.
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'website/**'
+      - 'examples/**'
+      - 'specs/**'
+      - 'scripts/release/**'
+      - '.github/workflows/website.yml'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
     inputs:
       e2e_tests:
@@ -63,7 +73,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: detox/test/ios/build/Build/Products/Release-iphonesimulator/example.app
-          key: test-app-${{ runner.arch }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
+          key: test-app-${{ runner.arch }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/registerEarlyCrashIfNeeded.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
       # Only the test app build needs Node: React Native bundles its JS in the Xcode build.
       - name: Install dependencies
         if: steps.app.outputs.cache-hit != 'true'

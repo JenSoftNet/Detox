@@ -73,3 +73,12 @@ test('escapes subject, author, and version content and uses the requested canoni
   assert.match(markdown, /\\\*\\\*title\\\*\\\*/);
   assert.match(markdown, /@name\\\]\\\(javascript:alert\\\(1\\\)\\\)/);
 });
+
+test('code spans in a subject are left as written', () => {
+  const notes = renderNotes({
+    version: '1.0.0',
+    sourceSha: 'a'.repeat(40),
+    commits: [{ sha: 'b'.repeat(40), subject: 'feat: add `a --b_c <d>` for *all*' }],
+  });
+  assert.ok(notes.includes('- Add `a --b_c <d>` for \\*all\\* ('));
+});
