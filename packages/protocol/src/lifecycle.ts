@@ -23,7 +23,9 @@ export type LifecycleOperationName =
   | 'resetContentAndSettings'
   // A multi-hundred-megabyte upload is not a quick one-shot utility: the
   // install verb narrates fetch/unpack/install progress (spec 007).
-  | 'installApp';
+  | 'installApp'
+  // An invoke that outlasts the app's patience narrates what keeps the app busy.
+  | 'invoke';
 
 /**
  * The value carried by a `$/progress` notification for lifecycle requests.

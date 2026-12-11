@@ -48,6 +48,18 @@ interface FrozenFrame {
   params?: Record<string, unknown>;
 }
 
+/** How long an invoke waits before it asks the app what keeps it busy, and how often it asks again. */
+export const APP_STATUS_PROBE_MS = 10_000;
+
+/** What `AppSession.invoke` takes besides the invocation. */
+export interface InvokeOptions {
+  signal?: AbortSignal;
+  /** Hears the app's `currentStatus` answers while the invoke is out; `undefined` for an unanswered question. */
+  onStatus?: (status: unknown) => void;
+  /** Test seam for the probe interval; production uses the default. */
+  statusEveryMs?: number;
+}
+
 /** The frozen ready/isReady sentinel (`DetoxManager.swift:112`, v20 `actions.js:56`). */
 const READY_SENTINEL_MESSAGE_ID = -1000;
 
@@ -172,6 +184,8 @@ export class AppSession {
   private _dead: Error | undefined;
   private _nextMessageId = FIRST_INVOKE_MESSAGE_ID;
   private readonly _inflight = new Map<number, InvokeWaiter>();
+  /** `currentStatus` probes awaiting their answer, keyed by the probe's own messageId. */
+  private readonly _statusProbes = new Map<number, (status: unknown) => void>();
   /**
    * Pending `waitForActive` / `waitForBackground` / `deliverPayload` calls,
    * keyed by messageId (the native echoes the request's id on its Done frame
@@ -261,7 +275,7 @@ export class AppSession {
    */
   invoke(
     invocation: Record<string, unknown>,
-    { signal }: { signal?: AbortSignal } = {},
+    { signal, onStatus, statusEveryMs = APP_STATUS_PROBE_MS }: InvokeOptions = {},
   ): Promise<InvokeResult> {
     if (this._dead) return Promise.reject(this._deathError());
     if (signal?.aborted) return Promise.reject(new AbortError(signal.reason));
@@ -285,7 +299,33 @@ export class AppSession {
     signal?.addEventListener('abort', onAbort, { once: true });
 
     this._send({ type: 'invoke', messageId, params: invocation });
-    return promise.finally(() => signal?.removeEventListener('abort', onAbort));
+    const stopProbing = onStatus ? this._probeStatus(onStatus, statusEveryMs) : undefined;
+    return promise.finally(() => {
+      stopProbing?.();
+      signal?.removeEventListener('abort', onAbort);
+    });
+  }
+
+  /**
+   * While an invoke is out, asks the app every `everyMs` what keeps it busy
+   * (the frozen `currentStatus`, which the native answers without waiting for
+   * idle). A tick whose previous question is still unanswered reports
+   * `undefined`: the app's main thread is not serving its socket.
+   */
+  private _probeStatus(onStatus: (status: unknown) => void, everyMs: number): () => void {
+    let asked: number | undefined;
+    const timer = setInterval(() => {
+      if (asked !== undefined && this._statusProbes.delete(asked)) onStatus(undefined);
+      const probeId = this._nextMessageId++;
+      asked = probeId;
+      this._statusProbes.set(probeId, onStatus);
+      this._send({ type: 'currentStatus', messageId: probeId, params: {} });
+    }, everyMs);
+    timer.unref();
+    return () => {
+      clearInterval(timer);
+      if (asked !== undefined) this._statusProbes.delete(asked);
+    };
   }
 
   /**
@@ -434,6 +474,12 @@ export class AppSession {
         waiter.resolve({ result: frame.params });
         return;
       }
+      case 'currentStatusResult': {
+        const answer = this._statusProbes.get(frame.messageId);
+        this._statusProbes.delete(frame.messageId);
+        answer?.(frame.params?.status);
+        return;
+      }
       case 'testFailed': {
         const waiter = this._inflight.get(frame.messageId);
         if (!waiter) return;
@@ -490,7 +536,7 @@ export class AppSession {
         return;
       default:
         // Inbound tolerance: the native pushes frames this spec does not
-        // consume yet (`currentStatusResult`, `waitForIdle` chatter, …).
+        // consume yet (`waitForIdle` chatter, …).
         // Dropping them is not a protocol violation — strictness is owed only
         // to app-bound frames, where the native crashes.
         return;

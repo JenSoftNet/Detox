@@ -51,6 +51,7 @@ import type {
 import { isHttpUrl } from '@detox-remote/protocol';
 import { fetchAndUnpackApp, unpackAppArchive } from './app-archive';
 import { redactUrlForLog } from './redact';
+import { busyResources, describeAppStatus } from './app-status';
 import { DEFAULT_APP_OUTPUT_BUDGET_BYTES } from './app-output';
 import { currentRequestTrace } from './request-scope';
 import { SHA256_HEX_RE, type BlobStore } from './BlobStore';
@@ -110,6 +111,8 @@ const DEAD_PAYLOAD_PATH_KEYS = ['detoxUserNotificationDataURL', 'detoxUserActivi
 export interface DetoxServerImplConfig {
   /** Test seam for the launch deadline; production uses the default. */
   launchReadyTimeoutMs?: number;
+  /** Test seam for the busy-app probe interval of an invoke; production uses the default. */
+  appStatusProbeMs?: number;
   /** `--app-output-budget` (spec 013): bytes of the app's own output stored per launch. */
   appOutputBudgetBytes?: number;
 }
@@ -1478,7 +1481,18 @@ export class DetoxServerImpl {
       });
     }
     const session = this._liveAppSession(allocation, params.appHandleId);
-    return session.invoke(params.invocation, { signal: ctx.signal });
+    // What an interrupted invoke was waiting for (spec 020); the app's own
+    // status, once asked, says which resources kept it busy.
+    ctx.waiting?.('app-reply');
+    return session.invoke(params.invocation, {
+      signal: ctx.signal,
+      statusEveryMs: this._config.appStatusProbeMs,
+      onStatus: (status) => {
+        ctx.progress?.({ op: 'invoke', kind: 'progress', message: describeAppStatus(status) });
+        // An unanswered question leaves the last known answer standing.
+        if (status !== undefined) ctx.waiting?.('app-reply', { busy: busyResources(status) });
+      },
+    });
   }
 
   private async _handleReloadReactNative(

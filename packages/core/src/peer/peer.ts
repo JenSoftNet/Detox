@@ -395,7 +395,8 @@ export class Peer {
     let stated: { on: string; since: number; fields?: Record<string, unknown> } | undefined;
     let interrupted: AbortWaiting | undefined;
     const waiting = (on: string, fields?: Record<string, unknown>): void => {
-      if (!ac.signal.aborted) stated = { on, since: Date.now(), fields };
+      // Restating the same wait refines its fields; the wait itself began when it was first stated.
+      if (!ac.signal.aborted) stated = { on, since: stated?.on === on ? stated.since : Date.now(), fields };
     };
     ac.signal.addEventListener('abort', () => {
       if (stated) interrupted = { ...stated.fields, on: stated.on, forMs: Date.now() - stated.since };

@@ -21,6 +21,10 @@ interface Seen {
 }
 
 /** A handler that states its wait and parks until aborted. */
+interface WaitingDetails {
+  waiting: Record<string, unknown> & { forMs: number };
+}
+
 function parkedHandler(seen: Seen, state?: (ctx: RequestContext) => void) {
   return (_params: unknown, ctx: RequestContext): Promise<never> => {
     seen.ctx = ctx;
@@ -134,6 +138,23 @@ describe('the handling side reads an absent or unknown kind — or one only it c
 });
 
 describe('ctx.waiting lands in the -32800 answer', () => {
+  it('restating the same wait refines its fields and keeps its start', async () => {
+    const { client, server } = pair();
+    const seen: Seen = {};
+    server.onRequest({ method: 'slow', handler: parkedHandler(seen, (ctx) => ctx.waiting('app-reply')) });
+    const ac = new AbortController();
+    const call = client.request({ method: 'slow', signal: ac.signal });
+    await parked(seen);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    seen.ctx?.waiting('app-reply', { busy: ['timers'] });
+    ac.abort();
+
+    const error = (await call.catch((e: unknown) => e)) as AbortError;
+    const waiting = (error.details as unknown as WaitingDetails).waiting;
+    expect(waiting).toMatchObject({ on: 'app-reply', busy: ['timers'] });
+    expect(waiting.forMs).toBeGreaterThanOrEqual(25);
+  });
+
   it('the last stated wait reaches AbortError.details.waiting with forMs and its fields', async () => {
     const { client, server } = pair();
     const seen: Seen = {};

@@ -32,10 +32,16 @@ interface HandlerCtx {
   signal?: AbortSignal;
   progress?: (value: unknown) => void;
   onUndo?: (fn: UndoFn) => void;
-  waiting?: (on: string) => void;
+  waiting?: (on: string, fields?: Record<string, unknown>) => void;
 }
 
 type Handler<P, R> = (params: P, ctx: HandlerCtx) => Promise<R>;
+
+/** A `$/progress` value as the narration tests read it. */
+interface Narration {
+  op: string;
+  message: string;
+}
 
 interface Frame {
   type: string;
@@ -256,6 +262,7 @@ interface ServerOptions {
   /** Notes the order in which physical operations actually landed. */
   trace?: string[];
   launchReadyTimeoutMs?: number;
+  appStatusProbeMs?: number;
   /**
    * The device was already up when allocated (a warm handoff): `boot` reports
    * no physical boot, so the allocation is NOT known launch-free and the
@@ -302,7 +309,7 @@ async function makeServer(options: ServerOptions = {}) {
   const impl = new DetoxServerImpl({
     serverPeer: captured.peer,
     driverHost: host.host,
-    config: { launchReadyTimeoutMs: options.launchReadyTimeoutMs },
+    config: { launchReadyTimeoutMs: options.launchReadyTimeoutMs, appStatusProbeMs: options.appStatusProbeMs },
   });
   const allocate = call<{ type: string }, AllocateResponse>(captured.handlers, 'allocateDevice');
   const launchApp = call<{ allocationId: string; appId: string }, LaunchResponse>(
@@ -1136,9 +1143,10 @@ interface Launched {
   server: Awaited<ReturnType<typeof makeServer>>;
 }
 
-async function launched(): Promise<Launched> {
+async function launched(options: ServerOptions = {}): Promise<Launched> {
   let app!: FakeApp;
   const server = await makeServer({
+    ...options,
     onLaunch: (url, bundleId) => {
       app = dialApp(url, bundleId);
     },
@@ -1157,6 +1165,63 @@ const nextFrame = (app: FakeApp, type: string, from: number): Promise<Frame> =>
   app.waitFor((frame) => frame.type === type && app.received.indexOf(frame) >= from);
 
 describe('the invoke channel', () => {
+  /**
+   * An invoke that the app does not answer asks the app what keeps it busy
+   * (the frozen `currentStatus`) and narrates each answer on its own
+   * operation; the busy resources ride the stated wait, so a cancelled invoke
+   * says what the app was busy with.
+   */
+  it('narrates what keeps the app busy while an invoke is out', async () => {
+    const { app, allocation, handle, server } = await launched({ appStatusProbeMs: 100 });
+    const narrated: string[] = [];
+    const waits: Array<Record<string, unknown> | undefined> = [];
+    const controller = new AbortController();
+    const pending = server.invoke(
+      { allocationId: allocation.allocationId, appHandleId: handle.appHandleId, invocation: { type: 'action' } },
+      {
+        signal: controller.signal,
+        progress: (value) => narrated.push(`${(value as Narration).op}: ${(value as Narration).message}`),
+        waiting: (on, fields) => waits.push({ on, ...fields }),
+      },
+    );
+    const invoke = await app.waitFor((frame) => frame.type === 'invoke');
+
+    const first = await app.waitFor((frame) => frame.type === 'currentStatus');
+    expect(first.messageId).toBeGreaterThan(invoke.messageId);
+    app.send({
+      type: 'currentStatusResult',
+      messageId: first.messageId,
+      params: {
+        messageId: first.messageId,
+        status: { app_status: 'busy', busy_resources: [{ name: 'dispatch_queue' }, { name: 'timers' }, { name: 'timers' }] },
+      },
+    });
+    await vi.waitFor(() => expect(narrated).toContain('invoke: The app is busy with: dispatch_queue, timers'));
+    expect(waits).toEqual([{ on: 'app-reply' }, { on: 'app-reply', busy: ['dispatch_queue', 'timers'] }]);
+    controller.signal.throwIfAborted();
+
+    // The second question goes unanswered: the third tick says so.
+    await vi.waitFor(() => expect(narrated).toContain('invoke: The app did not answer a status request'));
+
+    app.send({ type: 'invokeResult', messageId: invoke.messageId, params: {} });
+    await pending;
+    const asked = app.received.filter((frame) => frame.type === 'currentStatus').length;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(app.received.filter((frame) => frame.type === 'currentStatus')).toHaveLength(asked);
+  });
+
+  it('ignores a status answer nobody waits for', async () => {
+    const { app, allocation, handle, server } = await launched();
+    app.send({ type: 'currentStatusResult', messageId: 4242, params: { status: { app_status: 'idle' } } });
+    const pending = server.invoke(
+      { allocationId: allocation.allocationId, appHandleId: handle.appHandleId, invocation: { type: 'action' } },
+      {},
+    );
+    const invoke = await app.waitFor((frame) => frame.type === 'invoke');
+    app.send({ type: 'invokeResult', messageId: invoke.messageId, params: {} });
+    await expect(pending).resolves.toEqual({ result: {} });
+  });
+
 
   /**
    * @issue DTX-2003
