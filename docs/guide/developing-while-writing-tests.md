@@ -13,7 +13,7 @@ Since we want a build that’s connected to the live React Native packager (to u
 we’re going to need a _debug_ build:
 
 ```bash
-npx detox build -c ios.sim.debug # or android.emu.debug
+npx detox build -c ios.sim.debug
 ```
 
 Check out [Introduction > Building with Detox](../introduction/project-setup.mdx) for more details.
@@ -34,7 +34,7 @@ This will allow you to make modifications in your app codebase.
 Type the following inside your project root:
 
 ```bash
-npx detox test -c ios.sim.debug # or android.emu.debug
+npx detox test -c ios.sim.debug
 ```
 
 This will use Detox to find the app executable we’ve built in step 1, install it on the device and run Detox tests against it.
@@ -50,7 +50,7 @@ You can make changes to your Detox tests as well. When you want to re-run your t
 we recommend adding `--reuse` flag to save your time when running the tests.
 
 ```bash
-npx detox test -c ios.sim.debug --reuse # or android.emu.debug
+npx detox test -c ios.sim.debug --reuse
 ```
 
 By default, Detox re-installs the app before picking every next test suite which is redundant in this situation

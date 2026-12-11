@@ -131,7 +131,7 @@ module.exports = async () => {
   if (config.device.type === 'ios.simulator') {
     return { /* iOS-specific preset */ };
   } else {
-    return { /* Android-specific preset */ };
+    return { /* default preset */ };
   }
 };
 ```
@@ -242,9 +242,9 @@ module.exports = {
         },
       },
     },
-    'android.emu.release': {
-      app: 'android.release',
-      device: 'nexus',
+    'ios.sim.debug': {
+      app: 'ios.debug',
+      device: 'iphone',
       testRunner: {
         args: {
 // highlight-next-line

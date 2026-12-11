@@ -11,8 +11,6 @@ This means that the API is not yet final and **may change over minor releases.**
 
 :::note
 
-**System APIs are only available on iOS**. Android support is coming soon.
-
 At the moment, System APIs are limited to system dialogs (e.g. permissions, alerts, etc.).
 We plan to expand the System APIs to include more system-level interactions in the future,
 such as OS browser (Safari / Chrome), interactions with push notifications, photo library, etc.

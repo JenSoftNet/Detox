@@ -11,8 +11,7 @@ Use [expectations](expect.md) to verify element states.
 - [`.longPress()`](#longpresspoint-duration)
 - [`.longPressAndDrag()`](#longpressanddragduration-normalizedpositionx-normalizedpositiony-targetelement-normalizedtargetpositionx-normalizedtargetpositiony-speed-holdduration)
 - [`.swipe()`](#swipedirection-speed-normalizedoffset-normalizedstartingpointx-normalizedstartingpointy)
-- [`.pinch()`](#pinchscale-speed-angle--ios-only) **iOS only**
-- [`.scrollToIndex()`](#scrolltoindexindex--android-only) **Android only**
+- [`.pinch()`](#pinchscale-speed-angle)
 - [`.scroll()`](#scrolloffset-direction-startpositionx-startpositiony)
   - [`whileElement()`](#whileelementelement)
 - [`.scrollTo()`](#scrolltoedge)
@@ -21,7 +20,7 @@ Use [expectations](expect.md) to verify element states.
 - [`.clearText()`](#cleartext)
 - [`.tapReturnKey()`](#tapreturnkey)
 - [`.tapBackspaceKey()`](#tapbackspacekey)
-- [`.setColumnToValue()`](#setcolumntovaluecolumn-value--ios-only) **iOS only**
+- [`.setColumnToValue()`](#setcolumntovaluecolumn-value)
 - [`.setDatePickerDate()`](#setdatepickerdatedatestring-dateformat)
 - [`.adjustSliderToPosition()`](#adjustslidertopositionnormalizedposition)
 - [`.getAttributes()`](#getattributes)
@@ -108,7 +107,7 @@ await element(by.id('scrollView')).swipe('down', 'fast', NaN, 0.8); // set start
 await element(by.id('scrollView')).swipe('down', 'fast', NaN, NaN, 0.25); // set starting point Y
 ```
 
-### `pinch(scale, speed, angle)`  iOS only
+### `pinch(scale, speed, angle)`
 
 Simulates a pinch on the element with the provided options.
 
@@ -120,16 +119,6 @@ Simulates a pinch on the element with the provided options.
 await element(by.id('PinchableScrollView')).pinch(1.1); //Zooms in a little bit
 await element(by.id('PinchableScrollView')).pinch(2.0); //Zooms in a lot
 await element(by.id('PinchableScrollView')).pinch(0.001); //Zooms out a lot
-```
-
-### `scrollToIndex(index)`  Android only
-
-Scrolls until it reaches the element with the provided index. This works for `ReactScrollView` and `ReactHorizontalScrollView`.
-
-`index`—the index of the target element <br/>
-
-```js
-await element(by.id('scrollView')).scrollToIndex(0);
 ```
 
 ### `scroll(offset, direction[, startPositionX, startPositionY])`
@@ -171,7 +160,7 @@ await element(by.id('scrollView')).scrollTo('top', NaN, 0.2);
 
 Simulates typing of the specified text into the element, using the system’s builtin keyboard and typing behavior.
 
-On iOS, any element can be typed into, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before typing the text, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
+Any element can be typed into, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before typing the text, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
 
 `text`—the text to type (valid input: string)
 
@@ -183,7 +172,7 @@ await element(by.id('textField')).typeText('passcode');
 
 Replaces the element’s text with the specified text, without using the system’s builtin keyboard or typing behavior. **Note**, that using this method is faster than using [`.typeText()`](#typetexttext), but may not trigger all text input callbacks, causing an undefined state in your app.
 
-On iOS, any element’s text can be replaced, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before replacing the text, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
+Any element’s text can be replaced, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before replacing the text, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
 
 `text`—the text to replace with (valid input: string)
 
@@ -195,7 +184,7 @@ await element(by.id('textField')).replaceText('passcode again');
 
 Simulates clearing the text of the element, using the system’s builtin keyboard and typing behavior.
 
-On iOS, any element’s text can be cleared, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before clearing the text, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
+Any element’s text can be cleared, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before clearing the text, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
 
 ```js
 await element(by.id('textField')).clearText();
@@ -205,7 +194,7 @@ await element(by.id('textField')).clearText();
 
 Simulates tapping on the return key into the element, using the system’s builtin keyboard and typing behavior.
 
-On iOS, any element can be sent return key input, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before tapping on the return key, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
+Any element can be sent return key input, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before tapping on the return key, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
 
 ```js
 await element(by.id('textField')).tapReturnKey();
@@ -215,13 +204,13 @@ await element(by.id('textField')).tapReturnKey();
 
 Simulates tapping of the backspace key into the element, using the system’s builtin keyboard and typing behavior.
 
-On iOS, any element can be sent backspace key input, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before tapping on the backspace key, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
+Any element can be sent backspace key input, as long as it can become first responder and conforms to the [`UITextInput`](https://developer.apple.com/documentation/uikit/uitextinput) protocol. Before tapping on the backspace key, Detox attempts making the element the first responder, if it isn’t already. If the element’s window is not key window, Detox attempts making it the key window.
 
 ```js
 await element(by.id('textField')).tapBackspaceKey();
 ```
 
-### `setColumnToValue(column, value)`  iOS only
+### `setColumnToValue(column, value)`
 
 Sets the element’s specified column to the specified value, using the system’s picker view APIs.
 
@@ -237,14 +226,14 @@ await element(by.id('pickerView')).setColumnToValue(1, "6");
 await element(by.id('pickerView')).setColumnToValue(2, "Hello World");
 ```
 
-> **Note:** When working with date pickers, you should always set an explicit locale when launching your app in order to prevent flakiness from different date and time styles. See [here](device.md#9-languageandlocalelaunch-with-a-specific-language-andor-local-ios-only) for more information.
+> **Note:** When working with date pickers, you should always set an explicit locale when launching your app in order to prevent flakiness from different date and time styles. See [here](device.md#10-languageandlocalelaunch-with-a-specific-language-andor-local) for more information.
 
 ### `setDatePickerDate(dateString, dateFormat)`
 
 Sets the date-picker’s date to the specified date and time.
 
 `dateString`—The date to set. Should match the format provided by `dateFormat`.<br/>
-`dateFormat`—The format of `dateString`. Should be either [`'ISO8601'`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString), or an explicit date representation format, as supported by [`NSDateFormatter`] on iOS / [`DateTimeFormatter`] on Android (e.g. `'yyyy/MM/dd'`).
+`dateFormat`—The format of `dateString`. Should be either [`'ISO8601'`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString), or an explicit date representation format, as supported by [`NSDateFormatter`] (e.g. `'yyyy/MM/dd'`).
 
 > _The recommended `dateFormat` is `ISO8601`._
 
@@ -260,18 +249,6 @@ await datePicker.setDatePickerDate(new Date().toISOString(), 'ISO8601'); // toIS
 // Explicit format:
 await datePicker.setDatePickerDate('2019/02/06', "yyyy/MM/dd");
 ```
-
-:::info
-
-As far as element-matching is concerned, on Android, older versions of the popular [`@react-native-community/datetimepicker`] package don’t allow for the specification of your own [`testID`] prop for the date-picker component. Therefore, you'd have to either upgrade your package  to a newer version containing [PR datetimepicker#705] inside, or use Detox's [`by.type`] matcher as a workaround. For example:
-
-```js
-const datePicker = device.getPlatform() === 'android'
-  ? element(by.type('android.widget.DatePicker'))
-  : element(by.id('datePicker'));
-```
-
-:::
 
 ### `adjustSliderToPosition(normalizedPosition)`
 
@@ -290,16 +267,13 @@ Returns an object, representing various attributes of the element.
 Retrieved attributes are:
 
 - `text`: The text value of any textual element.
-- `label`: The label of the element. Matches `accessibilityLabel` for iOS, and `contentDescription` for android. Refer to the [`.toHaveLabel()` API](./expect.md#tohavelabellabel) in order to learn about caveats associated with this attribute in React Native apps.
-- `placeholder`: The placeholder text value of the element. Matches `hint` on android.
+- `label`: The label of the element. Matches `accessibilityLabel`. Refer to the [`.toHaveLabel()` API](./expect.md#tohavelabellabel) in order to learn about caveats associated with this attribute in React Native apps.
+- `placeholder`: The placeholder text value of the element.
 - `enabled`: Whether the element is enabled for user interaction.
-- `identifier`: The identifier of the element. Matches `accessibilityIdentifier` on iOS, and the main view tag, on Android - both commonly **holding the component’s test ID in React Native apps**.
-- `visible`: Whether the element is visible. On iOS, visibility is calculated for the [activation point](https://developer.apple.com/documentation/objectivec/nsobject/1615179-accessibilityactivationpoint). On Android, the attribute directly holds the value returned by [View.getLocalVisibleRect()](https://developer.android.com/reference/kotlin/android/view/View#getglobalvisiblerect)).
-- `value`: The value of the element, where applicable. For example: the position of a slider, or whether a checkbox has been marked. Matches `accessibilityValue`, on iOS.
+- `identifier`: The identifier of the element. Matches `accessibilityIdentifier` - commonly **holding the component’s test ID in React Native apps**.
+- `visible`: Whether the element is visible. Visibility is calculated for the [activation point](https://developer.apple.com/documentation/objectivec/nsobject/1615179-accessibilityactivationpoint).
+- `value`: The value of the element, where applicable. For example: the position of a slider, or whether a checkbox has been marked. Matches `accessibilityValue`.
 - `frame`: The frame of the element, in screen coordinate space.
-
-#### iOS-Only
-
 - `activationPoint`: The [activation point](https://developer.apple.com/documentation/objectivec/nsobject/1615179-accessibilityactivationpoint) of the element, in element coordinate space.
 - `normalizedActivationPoint`: The activation point of the element, in normalized percentage (\[0.0, 1.0]).
 - `hittable`: Whether the element is hittable at the activation point.
@@ -312,17 +286,6 @@ Retrieved attributes are:
 - `contentOffset`: The content offset (in case the element is a scroll view).
 - `contentInset`: The content inset (in case the element is a scroll view).
 - `adjustedContentInset`: The adjusted content inset (in case the element is a scroll view).
-
-#### Android-Only
-
-- `visibility`: The OS visibility type associated with the element: `visible`, `invisible` or `gone`.
-- `width`: Width of the element, in pixels (deprecated).
-- `height`: Height of the element, in pixels (deprecated).
-- `elevation`: Elevation of the element.
-- `alpha`: Alpha value for the element.
-- `focused`: Whether the element is the one currently in focus.
-- `textSize`: The text size for the text element.
-- `length`: The length of the text element (character count).
 
 If the value for a given attribute is null or cannot be otherwise computed, the key will not be present, but empty strings may be found in the object.
 
@@ -360,7 +323,7 @@ await element(by.id('scrollView')).performAccessibilityAction("activate");
 ## Deprecated Methods
 
 - [`.tapAtPoint()`](#tapatpointpoint)
-- [`.pinchWithAngle()`](#pinchwithangledirection-speed-angle--ios-only) **iOS only**
+- [`.pinchWithAngle()`](#pinchwithangledirection-speed-angle)
 
 ### `tapAtPoint(point)`
 
@@ -374,9 +337,9 @@ Simulates a tap at on the element at the specified point.
 await element(by.id('tappable')).tapAtPoint({x:5, y:10});
 ```
 
-### `pinchWithAngle(direction, speed, angle)`  iOS only
+### `pinchWithAngle(direction, speed, angle)`
 
-**Deprecated:** Use [`.pinch()`](#pinchscale-speed-angle--ios-only) instead.
+**Deprecated:** Use [`.pinch()`](#pinchscale-speed-angle) instead.
 
 Simulates a pinch on the element with the provided options.
 
@@ -388,16 +351,6 @@ Simulates a pinch on the element with the provided options.
 await element(by.id('PinchableScrollView')).pinchWithAngle('outward', 'slow', 0);
 ```
 
-[`testID`]: ../guide/test-id.md
-
-[`by.type`]: ../api/matchers.md#bytypeclassname
-
 [`Date.prototype.toISOString()`]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toISOString
 
 [`NSDateFormatter`]: https://developer.apple.com/documentation/foundation/dateformatter
-
-[`DateTimeFormatter`]: https://docs.oracle.com/javase/8/docs/api/java/time/format/DateTimeFormatter.html
-
-[`@react-native-community/datetimepicker`]: https://www.npmjs.com/package/@react-native-community/datetimepicker
-
-[PR datetimepicker#705]: https://github.com/react-native-datetimepicker/datetimepicker/pull/705

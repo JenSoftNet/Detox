@@ -57,8 +57,6 @@ xcrun simctl delete <uuid>
 
 Forced exits may result in leaving some temporary files behind.
 
-### iOS
-
 To ensure there are no temporary artifact files (logs, screenshots, etc.), you can run:
 
 ```bash
@@ -69,21 +67,6 @@ If you wish to clean up your iOS simulators from the installed apps and other cu
 
 ```bash
 xcrun simctl erase <uuid>
-```
-
-### Android
-
-The advice for iOS applies to the Android virtual devices as well. To wipe user files on a specific AVD, run:
-
-```bash
-emulator -avd <your_AVD> -wipe-data
-```
-
-If you have to clean temporary Detox files from an individual booted device, look out for files like `11159175_0.log` in `/sdcard` folder.
-You can try deleting them using a simple wildcard like below or use your own:
-
-```bash
-adb -s <emulator-port> shell rm -rf /sdcard/*_*.*
 ```
 
 ## Detox CLI

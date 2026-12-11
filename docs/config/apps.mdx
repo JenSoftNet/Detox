@@ -1,6 +1,3 @@
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
-
 import Location from './partials/_location-dictionaries.mdx';
 
 # Apps
@@ -13,9 +10,6 @@ The format of Detox config allows you to define inside it multiple app configs i
 
 ## Examples
 
-<Tabs groupId="mobileOS">
-  <TabItem value="ios.app" label="ios.app" default>
-
 ```json
 {
   "type": "ios.app",
@@ -24,35 +18,19 @@ The format of Detox config allows you to define inside it multiple app configs i
 }
 ```
 
-  </TabItem>
-  <TabItem value="android.apk" label="android.apk">
-
-```json
-{
-  "type": "android.apk",
-  "binaryPath": "path/to/myApp.apk",
-  "build": "cd android && ./gradlew …"
-}
-```
-
-  </TabItem>
-</Tabs>
-
 ## Properties
 
 An app config can have the following params:
 
 | Configuration Params | Details                                                                                                                                                                                                                                                                                     |
 | -------------------- |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `type`               | Mandatory property to discern app types: `ios.app`, `android.apk`.                                                                                                                                                                                                                          |
+| `type`               | Mandatory property to discern app types: `ios.app`.                                                                                                                                                                                                                          |
 | `name`               | Use only when working with multiple apps within the same configuration. See an example below.                                                                                                                                                                                               |
-| `binaryPath`         | Relative path to the ipa/app/apk due to be tested (make sure you build the app in a project relative path)                                                                                                                                                                                  |
+| `binaryPath`         | Relative path to the ipa/app due to be tested (make sure you build the app in a project relative path)                                                                                                                                                                                  |
 | `build`              | **\[optional]** Build command, which can be called using [`detox build`] CLI as a convenience.                                                                                                                                                                                              |
 | `start`              | **\[optional]** Start command, which will be called before [`detox test`] CLI starts, or explicitly via [`detox start`] command.                                                                                                                                                            |
-| `testBinaryPath`     | (optional, Android only): relative path to the test app (apk)                                                                                                                                                                                                                               |
 | `launchArgs`         | **\[optional]** An object specifying arguments (key-values pairs) to pass through into the app, upon launching on the device. For more info, refer to the dedicated [launch-arguments guide](../guide/launch-args.md).                                                                      |
-| `reversePorts`       | **(optional, Android only)** An array of TCP ports to reverse, so that the network requests to `localhost:{port}` on Android device are going to be forwarded to the host machine.                                                                                                          |
-| `arch`               | **(optional, iOS only)** Launch architecture for the simulator: `x86_64` or `arm64`. Passes `--arch` to `xcrun simctl launch`, selecting which slice of a universal binary to run. Requires Xcode 26+ Universal simulator runtime for `x86_64` on Apple Silicon. |
+| `arch`               | **(optional)** Launch architecture for the simulator: `x86_64` or `arm64`. Passes `--arch` to `xcrun simctl launch`, selecting which slice of a universal binary to run. Requires Xcode 26+ Universal simulator runtime for `x86_64` on Apple Silicon. |
 
 ## Multiple apps
 

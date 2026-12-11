@@ -28,7 +28,7 @@ Write descriptive, meaningful commit messages that follow the **Conventional Com
 
 ```plaintext
 fix(ios): resolve crash on scrolling in iOS 17.0
-feat(android): add new API for setting the device locale
+feat(ios): add new API for setting the device locale
 test: update unit tests for new utility function
 ```
 

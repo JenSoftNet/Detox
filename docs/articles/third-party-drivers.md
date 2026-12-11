@@ -1,6 +1,6 @@
 # Third-Party Drivers
 
-Detox comes with built-in support for running on Android and iOS by choosing a driver type in your Detox configurations.
+Detox comes with built-in support for running on iOS by choosing a driver type in your Detox configurations.
 For example, the following configuration uses the "ios.simulator" driver.
 
 ```json
@@ -16,7 +16,7 @@ For example, the following configuration uses the "ios.simulator" driver.
 }
 ```
 
-While Detox technically supports Android devices and iOS simulators out of the box, devices running other platforms such as [Web](https://github.com/necolas/react-native-web) or [Windows](https://github.com/microsoft/react-native-windows) can be targeted.
+While Detox supports iOS simulators out of the box, devices running other platforms such as [Web](https://github.com/necolas/react-native-web) or [Windows](https://github.com/microsoft/react-native-windows) can be targeted.
 
 If your app targets a third-party platform, you may switch to use a [third-party driver](#how-to-use-a-third-party-driver) to run your tests on said platform. If one doesn’t already exist, you can [write your own](#Writing-a-new-third-party-driver).
 
@@ -74,8 +74,8 @@ _The component running on the device being tested, injected into the test app:_
 In order to introduce a third-party Driver, there is a set of core classes you must implement - each responsible for a different Detox concern:
 
 - Allocation: The process of launching / selecting a device over which the tests would run.
-- Pre-validation: The checkup of the execution-environment (e.g. verifying the Android SDK is installed).
-- Artifact handlers registration: The process where platform-based artifacts generation handlers are registered (e.g. handlers for taking screenshots, which are different between the Android and iOS platforms).
+- Pre-validation: The checkup of the execution-environment (e.g. verifying Xcode is installed).
+- Artifact handlers registration: The process where platform-based artifacts generation handlers are registered (e.g. handlers for taking screenshots, which are different between platforms).
 - Runtime: The _de facto_ execution of test logic.
 - Matchers: The matching of visible elements and visibility assertion.
 

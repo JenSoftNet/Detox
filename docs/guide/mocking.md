@@ -110,14 +110,12 @@ export MY_APP_MODE=mocked
 
 # via React Native CLI
 npx react-native run-ios --configuration Release
-npx react-native run-android --variant=release
 
 # via native tools
 xcodebuild -workspace ... -configuration release -scheme ...
-./gradlew assembleRelease
 ```
 
-Please note that preparing React Native apps for the release mode requires groundwork for both [iOS](https://reactnative.dev/docs/publishing-to-app-store) and [Android](https://reactnative.dev/docs/signed-apk-android), which is out of scope of this current article.
+Please note that preparing React Native apps for the release mode requires groundwork for [iOS](https://reactnative.dev/docs/publishing-to-app-store), which is out of scope of this current article.
 
 As you might have noticed, this tutorial has no direct connection to Detox itself, which is a correct observation.
 The suggested mocking techniques are a part of the React Native world itself, so please consult the further resources:

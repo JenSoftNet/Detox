@@ -12,7 +12,7 @@ Use [actions](actions.md) to simulate use interaction with elements and [expecta
 - [`by.label()`](#bylabellabel)
 - [`by.text()`](#bytexttext)
 - [`by.type()`](#bytypeclassname)
-- [`by.traits()`](#bytraitstraits-ios-only) **iOS Only**
+- [`by.traits()`](#bytraitstraits)
 - [`withAncestor()`](#withancestormatcher)
 - [`withDescendant()`](#withdescendantmatcher)
 - [`and()`](#andmatcher)
@@ -34,7 +34,7 @@ element(by.id(/^tap_[a-z]+$/));
 
 ### `by.label(label)`
 
-Match elements with the specified accessibility label (iOS) or content description (Android). In React Native, this corresponds to the value in the [`accessibilityLabel`](https://reactnative.dev/docs/accessibility#accessibilitylabel) prop.
+Match elements with the specified accessibility label. In React Native, this corresponds to the value in the [`accessibilityLabel`](https://reactnative.dev/docs/accessibility#accessibilitylabel) prop.
 
 ```js
 element(by.label('Welcome'));
@@ -62,16 +62,13 @@ element(by.text(/^Tap .*$/));
 
 ### `by.type(className)`
 
-Matches elements whose class is, or inherits from, the specified class name. On Android, provide the class canonical name.
-
-**Note:** iOS and Android class names differ.
+Matches elements whose class is, or inherits from, the specified class name.
 
 ```js
-element(by.type('RCTImageView')); //iOS class name
-element(by.type('android.widget.ImageView')); //Android class canonical name
+element(by.type('RCTImageView'));
 ```
 
-### `by.traits([traits])` **iOS Only**
+### `by.traits([traits])`
 
 Matches elements by their [accessibility traits](https://developer.apple.com/documentation/uikit/uiaccessibilityelement/1619584-accessibilitytraits).
 
@@ -128,9 +125,9 @@ element(by.id('uniqueId').and(by.text('some text')));
 
 If a matcher resolves into multiple matched UI elements, you may specify which element to use by its index.
 
-On iOS, matched elements are sorted by their x and y axes.
+Matched elements are sorted by their x and y axes.
 
-**Note:** Due to different underlying implementations of Detox on iOS and Android, as well as other differences in the OS implementations, as well as RN implementation differences on each OS, indices may not match between iOS and Android. Relying on indices may also introduce flakiness in your tests as your app’s user interface is updated. It is recommended to use unique identifier matchers for your elements.
+Relying on indices may introduce flakiness in your tests as your app’s user interface is updated. It is recommended to use unique identifier matchers for your elements.
 
 ```js
 element(by.text('Product')).atIndex(2);
@@ -150,7 +147,7 @@ For supported matchers ([`id`](#byidid), [`label`](#bylabellabel), [`text`](#byt
 
 Regular expression flags such as `g` (global) and `y` (sticky) that are not supported, as well as `u` (unicode) which is always implied, are ignored when parsing input.
 
-Pay attention that as of writing this note, Android supports lookbehind assertions in its regular expression implementation, while iOS does not. It's advisable to check the official platform-specific documentation for limitations.
+Pay attention that as of writing this note, regular expression lookbehind assertions are not supported. It's advisable to check the official platform-specific documentation for limitations.
 
 :::
 

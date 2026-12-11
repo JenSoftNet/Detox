@@ -42,8 +42,7 @@ The artifacts subsystem collects test artifacts like screenshots, videos, logs, 
 src/artifacts/
 ├── ArtifactsManager.js           # Main orchestrator
 ├── providers/
-│   └── index.js                  # Exports: AndroidArtifactPluginsProvider,
-│                                 #          IosArtifactPluginsProvider,
+│   └── index.js                  # Exports: IosArtifactPluginsProvider,
 │                                 #          IosSimulatorArtifactPluginsProvider
 ├── templates/
 │   ├── artifact/
@@ -56,26 +55,20 @@ src/artifacts/
 │       └── WholeTestRecorderPlugin.js
 ├── screenshot/
 │   ├── ScreenshotArtifactPlugin.js
-│   ├── SimulatorScreenshotPlugin.js    # iOS
-│   └── ADBScreencapPlugin.js           # Android
+│   └── SimulatorScreenshotPlugin.js    # iOS
 ├── video/
 │   ├── VideoArtifactPlugin.js
-│   ├── SimulatorRecordVideoPlugin.js   # iOS
-│   └── ADBScreenrecorderPlugin.js      # Android
+│   └── SimulatorRecordVideoPlugin.js   # iOS
 ├── log/
 │   ├── LogArtifactPlugin.js
-│   ├── ios/
-│   │   └── SimulatorLogPlugin.js
-│   └── android/
-│       └── ADBLogcatPlugin.js
+│   └── ios/
+│       └── SimulatorLogPlugin.js
 ├── instruments/
 │   ├── InstrumentsArtifactPlugin.js
-│   ├── ios/
-│   │   └── SimulatorInstrumentsPlugin.js
-│   └── android/
-│       └── AndroidInstrumentsPlugin.js
+│   └── ios/
+│       └── SimulatorInstrumentsPlugin.js
 ├── uiHierarchy/
-│   └── IosUIHierarchyPlugin.js         # iOS only
+│   └── IosUIHierarchyPlugin.js
 └── utils/
     ├── ArtifactPathBuilder.js
     └── temporaryPath.js
@@ -329,7 +322,7 @@ class InstrumentsArtifactPlugin extends ArtifactPlugin {
 
 ### UI Hierarchy Plugin (iOS)
 
-Captures view hierarchy for debugging (iOS only via `IosUIHierarchyPlugin`):
+Captures view hierarchy for debugging via `IosUIHierarchyPlugin`:
 
 ```javascript
 class IosUIHierarchyPlugin extends ArtifactPlugin {
@@ -344,18 +337,17 @@ class IosUIHierarchyPlugin extends ArtifactPlugin {
 
 Each artifact type has platform-specific implementations:
 
-| Artifact | iOS (Simulator) | Android |
-|----------|-----------------|---------|
-| Screenshot | `SimulatorScreenshotPlugin` | `ADBScreencapPlugin` |
-| Video | `SimulatorRecordVideoPlugin` | `ADBScreenrecorderPlugin` |
-| Log | `SimulatorLogPlugin` | `ADBLogcatPlugin` |
-| Instruments | `SimulatorInstrumentsPlugin` | `AndroidInstrumentsPlugin` |
-| UI Hierarchy | `IosUIHierarchyPlugin` | Not available |
+| Artifact | iOS (Simulator) |
+|----------|-----------------|
+| Screenshot | `SimulatorScreenshotPlugin` |
+| Video | `SimulatorRecordVideoPlugin` |
+| Log | `SimulatorLogPlugin` |
+| Instruments | `SimulatorInstrumentsPlugin` |
+| UI Hierarchy | `IosUIHierarchyPlugin` |
 
 The appropriate plugin is selected by the provider based on the device type:
 
 - `IosSimulatorArtifactPluginsProvider` for iOS simulators
-- `AndroidArtifactPluginsProvider` for Android devices
 
 ## Artifact Templates
 
@@ -464,7 +456,7 @@ module.exports = {
       instruments: {
         enabled: false,
       },
-      uiHierarchy: {  // iOS only
+      uiHierarchy: {
         enabled: true,
         keepOnlyFailedTestsArtifacts: true,
       },

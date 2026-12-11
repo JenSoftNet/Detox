@@ -36,9 +36,6 @@ You can control artifacts collection via Detox configuration:
         }
       },
       "video": {
-        "android": {
-          "bitRate": 4000000
-        },
         "simulator": {
           "codec": "hevc"
         }
@@ -98,7 +95,7 @@ Artifacts are disabled by default. To enable them, specify via **launch argument
 - To record `.log` files, add `--record-logs all` (or `--record-logs failing`, if you want to keep logs only for failing tests).
 - To record `.mp4` test run videos, add `--record-videos all` (or `--record-videos failing`, if you want to keep video recordings only for failing tests).
 - To record `.dtxrec` (Detox Instruments recordings) for each test, add `--record-performance all`. To open those recordings, you’ll need [Detox Instruments](https://github.com/wix/DetoxInstruments). **NOTE:** only iOS is supported.
-- To capture `.uihierarchy` snapshots (**iOS only, Xcode 12.0+**) on view action failures, add `--capture-view-hierarchy enabled`.
+- To capture `.uihierarchy` snapshots (**Xcode 12.0+**) on view action failures, add `--capture-view-hierarchy enabled`.
 - To take `.png` screenshots before and after each test, add `--take-screenshots all` (or `--take-screenshots failing`, if you want to keep only screenshots of failing tests).\
   Alternatively, you might leverage the [device.takeScreenshot()](../api/device.md#devicetakescreenshotname) API for manual control.
 
@@ -108,7 +105,7 @@ Artifacts are disabled by default. To enable them, specify via **launch argument
   **NOTE:** There is a slightly obscure convention. If you want to create automatically a subdirectory with timestamp and configuration name (to avoid file overwrites upon consequent reruns), specify a path to directory that does not end with a slash. Otherwise, if you want to put artifacts straight to the specified directory (in a case where you make a single run only, e.g. on CI), add a slash (or a backslash) to the end.
 
 ```bash
-npx detox test --artifacts-location /tmp/detox_artifacts  # will also append /android.emu.release.2018-06-14 08:54:11Z
+npx detox test --artifacts-location /tmp/detox_artifacts  # will also append /ios.sim.release.2018-06-14 08:54:11Z
 npx detox test --artifacts-location /tmp/detox_artifacts/ # won’t append anything, hereby treating it as a root
 ```
 
@@ -305,9 +302,9 @@ To be done. See meanwhile the example [above](#artifacts).
 ### Example of the structure
 
 ```plain text
-artifacts/android.emu.release.2018-06-12 06:36:18Z/startup.log
-artifacts/android.emu.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/beforeEach.png
-artifacts/android.emu.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/test.log
-artifacts/android.emu.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/test.mp4
-artifacts/android.emu.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/afterEach.png
+artifacts/ios.sim.release.2018-06-12 06:36:18Z/startup.log
+artifacts/ios.sim.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/beforeEach.png
+artifacts/ios.sim.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/test.log
+artifacts/ios.sim.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/test.mp4
+artifacts/ios.sim.release.2018-06-12 06:36:18Z/✗ Assertions should assert an element has (accessibility) id/afterEach.png
 ```

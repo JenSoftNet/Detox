@@ -1,10 +1,10 @@
 # How Detox Works
 
-Detox is an end-to-end testing framework. This means it runs your app on an actual device, or a device simulator/emulator and interacts with it just like a real user would. This type of testing can give a lot of confidence in your app and help automate an otherwise tedious manual QA process.
+Detox is an end-to-end testing framework. This means it runs your app on a device simulator and interacts with it just like a real user would. This type of testing can give a lot of confidence in your app and help automate an otherwise tedious manual QA process.
 
 When a Detox test executes, you actually have two different parts running side by side:
 
-1. **The mobile app itself**, running on a device or a device simulator/emulator. A regular native-build of your app is installed and executed on the device, orchestrated by native Detox code that is built separately and installed alongside the app itself.
+1. **The mobile app itself**, running on a device simulator. A regular native-build of your app is installed and executed on the device, orchestrated by native Detox code that is built separately and installed alongside the app itself.
 
 2. **The test suite**, running on Node.js, over a test runner like Jest. The tests are normally written in JavaScript, and utilize the JavaScript part of Detox.
 
@@ -54,5 +54,5 @@ In this synchronization process, [`session.debugSynchronization`](../config/sess
 Detox comprises the following components:
 
 - [**Tester**](https://github.com/JenSoftNet/Detox/tree/master/detox/src): The testing component, running in a Node.js process on the host computer, executing the test logic. The tester is also responsible for device management and artifact collection.
-- **Detox native client ([iOS](https://github.com/JenSoftNet/Detox/tree/master/detox/ios) & [Android](https://github.com/JenSoftNet/Detox/tree/master/detox/android)):** A component that gets seamlessly integrated into the tested app on the tested device, right as Detox starts executing. It synchronizes with the app, matches user queries, executes user commands (e.g. taps, scrolls) and validates expectations.
+- **Detox native client ([iOS](https://github.com/JenSoftNet/Detox/tree/master/detox/ios)):** A component that gets seamlessly integrated into the tested app on the tested device, right as Detox starts executing. It synchronizes with the app, matches user queries, executes user commands (e.g. taps, scrolls) and validates expectations.
 - **[Detox mediator server](https://github.com/JenSoftNet/Detox/tree/master/detox/src/server)**: A small web socket server, running in a Node.js process on the host computer, used to connect between the tester and the client. Normally, the tester starts a server on a randomized session id and an available port, and sends the session and port to the client app as a launch argument.

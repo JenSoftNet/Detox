@@ -22,13 +22,12 @@ The code review process is central to our collaboration. Every contribution must
 Our GitHub repository is a monorepo, which means it contains multiple Detox-related projects and packages.
 
 The main package is the Detox framework, which is the core of the project.
-It contains the native code for iOS and Android, as well as the JavaScript code.
+It contains the native code for iOS, as well as the JavaScript code.
 The other projects are the Detox test app, example apps, and the Detox documentation website.
 
 Here's a high-level overview of the repository structure:
 
 - 📁 **detox** - The Detox framework
-  - 📁 **android** - The Android native code, alongside native unit tests
   - 📁 **ios** - The iOS native code, including native dependencies (e.g., DetoxSync)
   - 📁 **test** - The Detox self-test app: A full-feature React Native app for end-to-end testing Detox itself
     - 📁 **src** - The app's JavaScript code

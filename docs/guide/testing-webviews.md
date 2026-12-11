@@ -44,12 +44,6 @@ It is also possible to locate the web view by applying at-index to the web view 
 const myWebView = web(by.id('webview_identifier').atIndex(1));
 ```
 
-:::note
-
-`atIndex()` API for WebView matching is currently supported for iOS only. Check our [API documentation][at-index-api] for updates.
-
-:::
-
 ## Step 2: Finding Inner Elements
 
 Element matchers are used to find elements within a web view. The [Detox WebView APIs][matchers-apis] provide various matchers for locating elements within a web view (e.g. `by.web.id(id)`, `by.web.className(className)`, `by.web.tag(tag)`, `atIndex(index)` etc.).
@@ -70,13 +64,13 @@ const elementByCSSSelector = web.element(by.web.cssSelector('#cssSelector'));
 const elementAtIndex = web.element(by.web.id('identifier').atIndex(1));
 ```
 
-### Bypass CORS Restrictions (iOS Only)
+### Bypass CORS Restrictions
 
 When testing web views, you may encounter Cross-Origin Resource Sharing (CORS) restrictions that prevent you from interacting with elements inside the web view.
 
-At the moment, Detox is able to bypass CORS restrictions and other browser security features only on iOS, allowing you to interact with inner elements in cases of CORS restrictions (in most cases).
+Detox is able to bypass CORS restrictions and other browser security features, allowing you to interact with inner elements in cases of CORS restrictions (in most cases).
 
-To bypass CORS restrictions on iOS, you can pass the [`detoxDisableWebKitSecurity`] launch argument. This argument will disable the WebKit security features, allowing Detox to interact with the WebView in a "Sandbox" environment.
+To bypass CORS restrictions, you can pass the [`detoxDisableWebKitSecurity`] launch argument. This argument will disable the WebKit security features, allowing Detox to interact with the WebView in a "Sandbox" environment.
 
 ```javascript
 await device.launchApp({ launchArgs: { detoxDisableWebKitSecurity: true } });
@@ -176,5 +170,4 @@ it('should login successfully', async () => {
 [actions-apis]: ../api/webviews.md#actions
 [run-script-api]: ../api/webviews.md#runscriptscript-args
 [finding-inner-elements]: #step-2-finding-inner-elements
-[at-index-api]: ../api/webviews.md#webnativematcheratindexindexelementmatcher
-[`detoxDisableWebKitSecurity`]: ../api/device.md#12-detoxdisablewebkitsecuritydisable-webkit-security-ios-only
+[`detoxDisableWebKitSecurity`]: ../api/device.md#13-detoxdisablewebkitsecuritydisable-webkit-security

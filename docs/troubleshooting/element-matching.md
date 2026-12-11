@@ -36,7 +36,7 @@ For more info about this technique and test ID's in general, read our [guide abo
 
 When element matching fails, inspecting the **native view hierarchy** can help diagnose the issue. This allows you to see how elements are structured in the app and determine whether a test ID is missing or the matcher needs to be improved.
 
-On iOS, you can use `xcode` to visualize the native view hierarchy:
+You can use `xcode` to visualize the native view hierarchy:
 
 1. Start a debuggable app (not a release build) in your simulator
 1. Open `xcode`
@@ -58,5 +58,3 @@ Let’s see an example. We will find the following view in the native hierarchy:
 This is the hierarchy viewer, pointing to the native view just mentioned:
 
 ![hierarchy viewer](../img/hierarchy-viewer.jpg)
-
-There are other techniques for doing this besides using `xcode`, and also on Android -- coming soon!

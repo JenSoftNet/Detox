@@ -25,7 +25,7 @@ Accepts an optional parameter of percent threshold of element visibility, intege
 
 Negating this expectation with a `not` expression expects the view’s visible area to be lower than N%.
 
-On iOS, visibility is defined by having the view, or one of its subviews, be topmost at the view’s activation point on screen.
+Visibility is defined by having the view, or one of its subviews, be topmost at the view’s activation point on screen.
 
 ```js
 await expect(element(by.id('subtitle'))).toBeVisible();
@@ -53,7 +53,7 @@ await expect(element(by.id('emailInput'))).toBeFocused();
 Expects the element to have the specified text. Accepts a string for exact matching or a regular expression for pattern matching (see [regex flags](matchers.md#regex-matching)).
 
 :::note
-When using a regular expression, it must match the **entire** text of the element on both iOS and Android — partial matches are not supported. Use `.*` to match surrounding content, e.g. `/.*Hello.*/` to check that the text contains "Hello".
+When using a regular expression, it must match the **entire** text of the element — partial matches are not supported. Use `.*` to match surrounding content, e.g. `/.*Hello.*/` to check that the text contains "Hello".
 :::
 
 ```js
@@ -63,10 +63,10 @@ await expect(element(by.id('dynamicTitle'))).toHaveText(/^Welcome back.*/i);
 
 ### `toHaveLabel(label)`
 
-Expects the element to have the specified label as its accessibility label (iOS) or content description (Android). In React Native, this corresponds to the value in the [`accessibilityLabel`](https://reactnative.dev/docs/accessibility#accessibilitylabel) prop.
+Expects the element to have the specified label as its accessibility label. In React Native, this corresponds to the value in the [`accessibilityLabel`](https://reactnative.dev/docs/accessibility#accessibilitylabel) prop.
 
 :::note
-Note that in React Native apps, the `accessibilityLabel` is computed in a non-standard way, which happens to [differ between iOS and Android](https://github.com/facebook/react-native/issues/32826). Detox [bridges over that gap](https://github.com/wix/Detox/issues/3977) by artificially aligning Android to iOS.
+Note that in React Native apps, the `accessibilityLabel` is computed in a non-standard way.
 Effectively, that means that in React Native apps, performing accessibility-label based matching for elements **with no explicit label** suggests that the matching will be performed against a concatenation of labels from the child-elements, if applicable. For example:
 
 ```js

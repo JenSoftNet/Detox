@@ -29,17 +29,6 @@ npm run unit
 
 The unit tests reside alongside the JavaScript code. Typically, they can also be easily run directly from within an IDE such as [WebStorm](https://www.jetbrains.com/webstorm/) or [vscode](https://code.visualstudio.com/), even in debug (i.e step-by-step execution) mode.
 
-## Unit Tests - Android Native
-
-We also have unit tests for our native code (Android only). They reside alongside Detox's native Android code, under a dedicated subdirectory called `testFull`. You can run them using the following commands:
-
-```bash
-cd detox
-npm run unit:android-release
-```
-
-The native unit tests can also be run in [Android Studio](https://developer.android.com/studio) (i.e. the IDE for Android apps development). Most tests can be run seamlessly using Android Studio's build-in support for unit-tests, but some require a plugin called [Spek](https://plugins.jetbrains.com/plugin/10915-spek-framework), which can be installed from within Android Studio itself - under the Plugins marketplace.
-
 ## iOS: Rebuilding the Native Code
 
 ### Detox Framework
@@ -85,21 +74,6 @@ The required details are specified in the [detox.config.js](https://github.com/J
 
 :::
 
-To run in Android release mode, run:
-
-```bash
-cd detox/test
-npx detox test --configuration android.emu.release
-```
-
-:::note
-
-Mind that on Android, Detox expects a specific AVD with a specific name to be available on your computer.
-The required details are specified in the [detox.config.js](https://github.com/JenSoftNet/Detox/blob/master/detox/test/e2e/detox.config.js) under `android.emulator` device configuration (see `avdName`).
-Be sure to [install such an AVD](https://developer.android.com/studio/run/managing-avds#createavd), beforehand.
-
-:::
-
 ## Integration Tests
 
 Besides unit tests and end-to-end tests, we have some middle ground integration tests, which typically run Detox in a custom headless-like mode (i.e. stubs replace devices). Those tests typically execute Detox from a command line in that mode, and then do some post-processing of the results. We use [Jest] for running our integration tests.
@@ -131,15 +105,14 @@ npm run test:types
 
 ## Running the CI Scripts Locally
 
-On our CI, we test our changes on both iOS and Android, and we lint-check our code.
+On our CI, we test our changes on iOS, and we lint-check our code.
 You can run the same scripts we run on our CI locally, to ensure your changes are passing the tests (under the project's root directory):
 
 ```bash
 npm run ci:ios
-npm run ci:android
 ```
 
-Refer to the scripts `scripts/ci.ios.sh` and `scripts/ci.android.sh` to see how we run the tests on our CI.
+Refer to the script `scripts/ci.ios.sh` to see how we run the tests on our CI.
 
 [test app]: https://github.com/JenSoftNet/Detox/tree/master/detox/test
 [DetoxSync]: https://github.com/wix/DetoxSync

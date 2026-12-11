@@ -23,7 +23,6 @@ In React Native applications, `View` components have a dedicated [test ID proper
 For native apps, test ID's can be assigned by setting a value for the following properties:
 
 - **iOS:** [`accessibilityIdentifier`](https://developer.apple.com/documentation/uikit/uiaccessibilityidentification/1623132-accessibilityidentifier)
-- **Android:** Default [viewTag](https://developer.android.com/reference/android/view/View#tags)
 
 ## Pass testID to your native components
 
@@ -136,7 +135,7 @@ Make sure you keep forwarding it down until it reaches a native component.
 
 :::
 
-To make sure your `testID` is indeed rendered in your app, you can use such tools as MacOS' built-in [accessibility inspector](https://developer.apple.com/documentation/accessibility/inspecting-the-accessibility-of-screens) for iOS, and [Detox Layout-inspector](https://github.com/wix-incubator/detox-inspector) (setup required) for Android.
+To make sure your `testID` is indeed rendered in your app, you can use such tools as MacOS' built-in [accessibility inspector](https://developer.apple.com/documentation/accessibility/inspecting-the-accessibility-of-screens).
 
 ## Test ID naming - Best practices
 
