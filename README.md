@@ -50,7 +50,7 @@ High velocity native mobile development requires us to adopt continuous integrat
 
 The most difficult part of automated testing on mobile is the tip of the testing pyramid - E2E. The core problem with E2E tests is flakiness - tests are usually not deterministic. We believe the only way to tackle flakiness head on is by moving from black box testing to gray box testing. That’s where Detox comes into play.
 
-- **Cross Platform:** Write end-to-end tests in JavaScript for React Native apps (Android & iOS).
+- **React Native on iOS:** Write end-to-end tests in JavaScript for React Native apps.
 - **Debuggable:** Modern async-await API allows breakpoints in asynchronous tests to work as expected.
 - **Automatically Synchronized:** Stops flakiness at the core by monitoring asynchronous operations in your app.
 - **Made For CI:** Execute your E2E tests on CI platforms like Travis CI, Circle CI or Jenkins without grief.
@@ -70,10 +70,6 @@ the _official_ versions compatibility is provided according to the following:
 Although we do not officially support older React Native versions, we do our best to keep Detox compatible with them.
 
 > In case of a problem with an unsupported version of React Native, please [submit an issue](https://github.com/JenSoftNet/Detox/issues/new/choose) and we will do our best to help out.
-
-### Known Issues with React Native
-
-- Visibility edge-case on Android: see this [RN issue](https://github.com/facebook/react-native/issues/23870).
 
 ## Get Started with Detox
 
