@@ -57,13 +57,13 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: detox/Detox-ios-*.tbz
-          key: ios-fw-ARM64-${{ hashFiles('detox/ios/**', 'detox/scripts/*ios*.sh') }}
+          key: ios-fw-ARM64-${{ vars.MACOS_DEVELOPER_DIR }}-${{ hashFiles('detox/ios/**', 'detox/scripts/*ios*.sh') }}
       - name: Cache test app
         id: app
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: detox/test/ios/build/Build/Products/Release-iphonesimulator/example.app
-          key: test-app-ARM64-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/registerEarlyCrashIfNeeded.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
+          key: test-app-ARM64-${{ vars.MACOS_DEVELOPER_DIR }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/registerEarlyCrashIfNeeded.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
       - if: steps.fw.outputs.cache-hit == 'true' && steps.app.outputs.cache-hit == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -102,13 +102,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: detox/Detox-ios-*.tbz
-          key: ios-fw-${{ runner.arch }}-${{ hashFiles('detox/ios/**', 'detox/scripts/*ios*.sh') }}
+          key: ios-fw-${{ runner.arch }}-${{ vars.MACOS_DEVELOPER_DIR }}-${{ hashFiles('detox/ios/**', 'detox/scripts/*ios*.sh') }}
       - name: Cache test app
         id: app
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: detox/test/ios/build/Build/Products/Release-iphonesimulator/example.app
-          key: test-app-${{ runner.arch }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/registerEarlyCrashIfNeeded.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
+          key: test-app-${{ runner.arch }}-${{ vars.MACOS_DEVELOPER_DIR }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/registerEarlyCrashIfNeeded.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
       # Only the test app build needs Node: React Native bundles its JS in the Xcode build.
       - name: Install dependencies
         if: steps.app.outputs.cache-hit != 'true'
