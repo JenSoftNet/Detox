@@ -85,13 +85,13 @@ Either one of the following 2 scenarios:
 
 ### Course of action
 
-For the 1st option, you'd have to go deeper by exploring the possibility of disabling auto-synchronization as explained in the [synchronization troubleshooting guide](./synchronization.md#last-resort-Switching-to-manual-synchronization).
+For the 1st option, you'd have to go deeper by exploring the possibility of disabling auto-synchronization as explained in the [synchronization troubleshooting guide](./synchronization.md#last-resort-switching-to-manual-synchronization).
 
 As for the 2nd option -
 
 1. If possible, start by revisiting your matching technique, as explained in the dedicated [matching troubleshooting guide](./element-matching.md).
 2. If that doesn't solve it, consider switching to using `waitFor()` (see below).
-3. If all fails, consider [disabling synchronization](./synchronization.md#last-resort-Switching-to-manual-synchronization) altogether.
+3. If all fails, consider [disabling synchronization](./synchronization.md#last-resort-switching-to-manual-synchronization) altogether.
 
 #### Switching to the polling-based `waitFor()` API's
 

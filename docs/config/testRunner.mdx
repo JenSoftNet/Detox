@@ -139,7 +139,7 @@ See also [`-R, --retries`](../cli/test.md#options) in Detox CLI.
 
 Default: `false`.
 
-When true, tells `detox test` to cancel next retrying if it gets at least one report about a [permanent test suite failure](../api/internals.mdx#reporting-test-results).
+When true, tells `detox test` to cancel next retrying if it gets at least one report about a [permanent test suite failure](../api/internals.mdx#reporttestresultsarray-promise).
 Has no effect, if [`testRunner.retries`] is undefined or set to zero.
 
 ### `testRunner.noRetryArgs` \[string[]]

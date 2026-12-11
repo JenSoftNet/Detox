@@ -87,5 +87,5 @@ as your primary choice.
 [^1]: If `--artifacts-location` path does not end with a slash (`/`) or a backslash, then detox CLI will append to the
     path a subdirectory with configuration name and timestamp (e.g. `artifacts/ios.sim.release.2018-06-12 05:52:43Z`).
     In other words, the path with a slash at the end assumes you do not want a subdirectory inside.
-    For more details, please check the [Enabling artifacts](../config/artifacts.mdx#artifacts).
+    For more details, please check the [Enabling artifacts](../config/artifacts.mdx#enabling-artifacts).
     The default value is **artifacts** (plus a subdirectory).

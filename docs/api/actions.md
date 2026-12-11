@@ -14,7 +14,7 @@ Use [expectations](expect.md) to verify element states.
 - [`.pinch()`](#pinchscale-speed-angle)
 - [`.scroll()`](#scrolloffset-direction-startpositionx-startpositiony)
   - [`whileElement()`](#whileelementelement)
-- [`.scrollTo()`](#scrolltoedge)
+- [`.scrollTo()`](#scrolltoedge-startpositionx-startpositiony)
 - [`.typeText()`](#typetexttext)
 - [`.replaceText()`](#replacetexttext)
 - [`.clearText()`](#cleartext)

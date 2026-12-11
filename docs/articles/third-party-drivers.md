@@ -18,7 +18,7 @@ For example, the following configuration uses the "ios.simulator" driver.
 
 While Detox supports iOS simulators out of the box, devices running other platforms such as [Web](https://github.com/necolas/react-native-web) or [Windows](https://github.com/microsoft/react-native-windows) can be targeted.
 
-If your app targets a third-party platform, you may switch to use a [third-party driver](#how-to-use-a-third-party-driver) to run your tests on said platform. If one doesn’t already exist, you can [write your own](#Writing-a-new-third-party-driver).
+If your app targets a third-party platform, you may switch to use a [third-party driver](#how-to-use-a-third-party-driver) to run your tests on said platform. If one doesn’t already exist, you can [write your own](#writing-a-new-third-party-driver).
 
 ## How to Use a Third-party Driver
 
@@ -53,7 +53,7 @@ Overall the setup for any third party driver is fairly simple.
 
 ### Anatomy of the Drivers
 
-The architecture of a driver is split into a few different pieces; Understanding the [overall architecture of Detox](how-detox-works.md#Architecture) will help with this section.
+The architecture of a driver is split into a few different pieces; Understanding the [overall architecture of Detox](how-detox-works.md#architecture) will help with this section.
 
 _Components running in the context of the test logic execution on the Node.js process on the host computer:_
 
