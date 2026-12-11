@@ -6,4 +6,4 @@ Explore further about using Detox from our new **[website](https://jensoftnet.gi
 
 ## Contributing
 
-See our [Contributing Guide](https://jensoftnet.github.io/Detox/docs/contributing#detox-documentation-website).
+See our [Contributing Guide](https://jensoftnet.github.io/Detox/docs/contributing/documentation).
