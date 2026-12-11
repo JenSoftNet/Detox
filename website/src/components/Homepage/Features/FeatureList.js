@@ -2,9 +2,9 @@ import React from 'react';
 
 const FeatureList = [
   {
-    title: 'Cross Platform',
+    title: 'React Native on iOS',
     Svg: require('@site/static/img/homepage/cross-platform.svg').default, // taken from: https://uxwing.com/magic-icon/
-    description: <>Write cross-platform end-to-end tests in JavaScript. Currently supports iOS and Android.</>
+    description: <>Write end-to-end tests in JavaScript for React Native apps.</>
   },
   {
     title: 'Debuggable',

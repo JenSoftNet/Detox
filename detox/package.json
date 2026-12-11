@@ -4,9 +4,7 @@
   "version": "21.0.0-alpha.1",
   "bin": "local-cli/cli.js",
   "files": [
-    "android",
     "detox-native",
-    "Detox-android",
     "Detox-ios-*.tbz",
     "dist",
     "local-cli",
