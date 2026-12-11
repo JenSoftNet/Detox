@@ -1,6 +1,5 @@
 const fs = require('fs');
 const cp = require('child_process');
-const { patchGradleByRNVersion } = require('../../scripts/updateGradle');
 
 const patchBoostPodspec = () => {
   const log = message => console.log(`[POST-INSTALL] ${message}`);
@@ -39,8 +38,4 @@ function podInstallIfRequired() {
 
 console.log('[POST-INSTALL] Running Detox\'s test-app post-install script...');
 podInstallIfRequired();
-// Android is disabled on the v21 alpha branch; the gradle patch runs on demand.
-if (process.env.DETOX_ANDROID_POSTINSTALL === '1') {
-  patchGradleByRNVersion();
-}
 console.log('[POST-INSTALL] Completed!');
