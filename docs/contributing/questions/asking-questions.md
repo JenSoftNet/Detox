@@ -18,7 +18,6 @@ If an existing answer doesn't fully address your question, feel free to ask a fo
 
 If you can't find an answer to your question, you can ask it in the following ways:
 
-- **GitHub Discussions**: Ask the community in [GitHub Discussions][Discussions].
 - **Stack Overflow**: Tag your question with ["Detox" on Stack Overflow] to reach the right audience.
 - **GitHub**: Raise an issue on our [Detox repository].
 
@@ -29,6 +28,5 @@ When posting a question, ensure to include all relevant information, such as cod
 :::
 
 [Reporting Bugs]: ../reporting-bugs.md
-[Discussions]: https://github.com/JenSoftNet/Detox/discussions
 [Detox repository]: https://github.com/JenSoftNet/Detox/issues
 ["Detox" on Stack Overflow]: https://stackoverflow.com/questions/tagged/detox

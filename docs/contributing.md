@@ -17,13 +17,13 @@ All contributions, regardless of size, can help shape Detox. We welcome:
 - **[Code Contributions]**: Directly contribute by fixing bugs, adding features, or improving our codebase.
 - **[Code Reviews]**: Help maintain the quality of our codebase by reviewing others' contributions.
 - **[Documentation Enhancements]**: Improve Detox documentation from user guides to API references.
-- **Content Creation**: Share your knowledge of Detox through blog posts, tutorials, videos, and more. We're always excited to see your content in [GitHub Discussions].
+- **Content Creation**: Share your knowledge of Detox through blog posts, tutorials, videos, and more.
 
 Your active participation helps build a vibrant community dedicated to improving mobile development.
 
 ## Engaging in the Community
 
-Join [GitHub Discussions] to discuss Detox, ask questions, and provide help.
+Join [GitHub Issues] to discuss Detox, ask questions, and provide help.
 
 Becoming an active community member is a great way to start contributing to Detox. It provides familiarity with the project, helps identify opportunities to contribute, and allows guidance from other contributors. The more you engage, the more recognition your contributions receive and the greater impact you can make on the project's direction.
 
@@ -43,5 +43,5 @@ We plan to launch a "Core Contributor" program for individuals who have signific
 [Code Contributions]: contributing/code/overview.md
 [Code Reviews]: contributing/code/reviewing-pull-requests.md
 [Documentation Enhancements]: contributing/documentation.md
-[GitHub Discussions]: https://github.com/JenSoftNet/Detox/discussions
+[GitHub Issues]: https://github.com/JenSoftNet/Detox/issues
 [Release Notes]: https://github.com/JenSoftNet/Detox/releases

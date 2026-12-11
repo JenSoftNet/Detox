@@ -155,10 +155,6 @@ const config = {
               {
                 label: 'GitHub',
                 href: 'https://github.com/JenSoftNet/Detox'
-              },
-              {
-                label: 'Discussions',
-                href: 'https://github.com/JenSoftNet/Detox/discussions'
               }
             ]
           }
