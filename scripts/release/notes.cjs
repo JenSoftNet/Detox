@@ -5,10 +5,18 @@ const TYPES = { feat: 'Features', fix: 'Fixes' };
 const PLATFORMS = { ios: 'iOS', android: 'Android' };
 const CONVENTIONAL = /^(\w+)(?:\(([^)]*)\))?!?:\s*(.+)$/;
 
+// Code spans stay as written: Markdown shows backslashes and entities inside them literally.
 function escapeMarkdown(value) {
   return String(value ?? '')
-    .replace(/[<>]/g, (char) => (char === '<' ? '&lt;' : '&gt;'))
-    .replace(/[\\`*_{}\[\]()#+!|~]/g, '\\$&');
+    .split(/(`[^`]+`)/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part
+            .replace(/[<>]/g, (char) => (char === '<' ? '&lt;' : '&gt;'))
+            .replace(/[\\`*_{}\[\]()#+!|~]/g, '\\$&')
+    )
+    .join('');
 }
 
 function parseCommit({ sha, subject, pr }) {

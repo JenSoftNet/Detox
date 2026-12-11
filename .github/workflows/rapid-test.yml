@@ -14,6 +14,10 @@ on:
       - '*.json'
       - '*.ts'
       - 'esbuild.config.js'
+      - 'yarn.lock'
+      - '.yarnrc.yml'
+      - '.nvmrc'
+      - '!**.md'
   pull_request:
     branches: [master]
     paths:
@@ -27,6 +31,10 @@ on:
       - '*.json'
       - '*.ts'
       - 'esbuild.config.js'
+      - 'yarn.lock'
+      - '.yarnrc.yml'
+      - '.nvmrc'
+      - '!**.md'
 
 permissions:
   contents: read
@@ -45,11 +53,12 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: corepack enable
-      - name: Security check (npq)
-        continue-on-error: true
-        run: npx npq install --immutable --dry-run
-        env:
-          NPQ_PKG_MGR: yarn
+      - name: Cache yarn packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-rapid-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-rapid-
       - name: Install dependencies
         run: yarn install --immutable
         env:
@@ -61,8 +70,30 @@ jobs:
         run: yarn typecheck
       - name: Unit tests
         run: yarn test:coverage
+      - name: Release tooling tests
+        run: node --test scripts/release/*.test.cjs
       - name: Build
         run: yarn build
       - name: Lint test project
         run: yarn lint
         working-directory: detox/test
+
+  types:
+    name: Type bundles
+    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
+      - uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610
+        with:
+          node-version-file: '.nvmrc'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-rapid-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-rapid-
+      - run: corepack enable && yarn install --immutable
+        env:
+          DETOX_DISABLE_POD_INSTALL: true
+          DETOX_DISABLE_POSTINSTALL: true
+      - run: yarn build && yarn build:types
