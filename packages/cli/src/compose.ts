@@ -153,7 +153,6 @@ const WARNED_TOP_LEVEL: Readonly<Record<string, string>> = {
 };
 
 const WARNED_TEST_RUNNER_KEYS: Readonly<Record<string, string>> = {
-  retries: 'the reporting/artifacts era',
   bail: 'the reporting/artifacts era',
   detached: 'the reporting/artifacts era',
   forwardEnv: 'the reporting/artifacts era',
@@ -181,6 +180,8 @@ export interface ComposedRun {
   autostart?: boolean;
   /** `testRunner.args` with `$0` defaulted — the spawn contract's input. */
   runnerArgs: Record<string, unknown>;
+  /** `testRunner.retries`: extra attempts for a failed test file. */
+  retries?: number;
   /** One line per key v20 consumed and alpha does not — printed once each. */
   warnings: string[];
 }
@@ -527,6 +528,14 @@ export function composeRun({ config, configPath, configurationName, cwd, env }: 
   if (typeof runnerArgs.$0 !== 'string' || runnerArgs.$0.trim().length === 0) {
     throw configError(configPath, 'testRunner.args.$0', 'must be a non-empty command string');
   }
+  let retries: number | undefined;
+  if (testRunner?.retries !== undefined) {
+    const value = testRunner.retries;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+      throw configError(configPath, 'testRunner.retries', 'must be a whole non-negative number');
+    }
+    retries = value;
+  }
   if (testRunner !== undefined) {
     for (const key of Object.keys(testRunner)) {
       if (key in WARNED_TEST_RUNNER_KEYS) {
@@ -579,5 +588,5 @@ export function composeRun({ config, configPath, configurationName, cwd, env }: 
   if (entry.artifacts !== undefined) snapshot.artifacts = entry.artifacts;
   if (entry.behavior !== undefined) snapshot.behavior = entry.behavior;
 
-  return { snapshot, serverSection, autostart, runnerArgs, warnings };
+  return { snapshot, serverSection, autostart, runnerArgs, retries, warnings };
 }

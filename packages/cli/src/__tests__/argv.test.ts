@@ -34,6 +34,18 @@ describe('splitCliArgv', () => {
     expect(split.forwarded).toEqual(['e2e/login.test.ts', '--bail']);
   });
 
+  it('consumes --retries in both spellings and refuses anything but a whole non-negative number', () => {
+    expect(splitCliArgv(['--retries', '3', 'a.test.js', '--maxWorkers', '5'])).toMatchObject({
+      retries: 3,
+      forwarded: ['a.test.js', '--maxWorkers', '5'],
+    });
+    expect(splitCliArgv(['--retries=0']).retries).toBe(0);
+    expect(splitCliArgv(['a.test.js']).retries).toBeUndefined();
+    for (const argv of [['--retries'], ['--retries', 'x'], ['--retries=-1'], ['--retries=1.5'], ['--retries='], ['--retries', '1e1'], ['--retries=0x2']]) {
+      expect(() => splitCliArgv(argv)).toThrow('--retries must be a whole non-negative number');
+    }
+  });
+
   it('long forms work; the last occurrence wins', () => {
     const split = splitCliArgv(['--configuration', 'a', '--configuration', 'b', '--config-path', 'p.json']);
     expect(split.configuration).toBe('b');
@@ -154,6 +166,12 @@ describe('buildRunnerEnv', () => {
     cwd: '/project',
   };
   const BIN = path.join('/project', 'node_modules', '.bin');
+
+  it('hands the retries to the jest runner as DETOX_RETRIES, and leaves the variable alone without them', () => {
+    expect(buildRunnerEnv({ ...INPUT, base: {}, retries: 3 }).DETOX_RETRIES).toBe('3');
+    expect(buildRunnerEnv({ ...INPUT, base: { DETOX_RETRIES: '2' }, retries: 0 }).DETOX_RETRIES).toBe('0');
+    expect(buildRunnerEnv({ ...INPUT, base: { DETOX_RETRIES: '2' } }).DETOX_RETRIES).toBe('2');
+  });
 
   it('sets the snapshot path and the RESOLVED configuration name', () => {
     const env = buildRunnerEnv({ base: { HOME: '/home/u', PATH: '/usr/bin' }, ...INPUT });

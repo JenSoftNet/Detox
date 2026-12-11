@@ -28,6 +28,7 @@ module.exports = async () => {
 
   return {
     'rootDir': path.join(__dirname, '../..'),
+    'runner': '<rootDir>/runners/jest/runner',
     'testEnvironment': './test/e2e/testEnvironment.js',
     'testMatch': [
       '<rootDir>/test/e2e/**/*.test.{js,ts}',

@@ -57,7 +57,7 @@ const USAGE = `
 detox — the Detox 21 command line
 
 Usage:
-  detox test  [-c <configuration>] [-C <config path>] [anything else…]
+  detox test  [-c <configuration>] [-C <config path>] [--retries <n>] [anything else…]
   detox build [-c <configuration>] [-C <config path>]
   detox server [options]         start a device-owning Detox Server here
   detox relay  --nodes <file>    front a fleet of Detox Servers at one address
@@ -67,12 +67,16 @@ Usage:
   detox clean-framework-cache   [--detox] [--xcuitest]   remove it
   detox rebuild-framework-cache [--detox] [--xcuitest]   remove it, then build it again
 
-\`detox test\` consumes ONLY -c/--configuration and -C/--config-path (env
-mirrors: DETOX_CONFIGURATION, DETOX_CONFIG_PATH). EVERY other flag and
+\`detox test\` consumes ONLY -c/--configuration, -C/--config-path (env
+mirrors: DETOX_CONFIGURATION, DETOX_CONFIG_PATH) and --retries. EVERY other flag and
 positional is passed to your configured test runner verbatim, in your order —
 that is a feature, not an accident: your runner's whole surface stays
 reachable without detox having to learn it, so \`detox test --headless x.js\`
 hands --headless to the runner and the runner's own answer is the accurate one.
+
+\`detox test --retries <n>\` (or \`testRunner.retries\`) runs each failed test
+file up to <n> more times (env mirror: DETOX_RETRIES). It needs
+\`runner: 'detox/runners/jest/runner'\` in your jest config.
 
 \`detox test\` starts or attaches to a detached local helper when
 \`client.server\` is absent. Set \`server.autostart: false\` to keep the
@@ -142,6 +146,7 @@ async function runTest(rest: readonly string[]): Promise<void> {
       snapshotPath,
       configurationName: resolved.configurationName,
       cwd: process.cwd(),
+      retries: split.retries ?? resolved.retries,
     }),
     stdio: 'inherit',
   });
@@ -191,9 +196,10 @@ async function runTest(rest: readonly string[]): Promise<void> {
 
 async function runBuild(rest: readonly string[]): Promise<void> {
   const split = splitCliArgv(rest);
-  if (split.forwarded.length > 0) {
+  const stray = split.retries === undefined ? split.forwarded[0] : '--retries';
+  if (stray !== undefined) {
     throw new UsageError(
-      `Unknown argument for \`detox build\`: ${split.forwarded[0]} — build takes only -c/--configuration and -C/--config-path`,
+      `Unknown argument for \`detox build\`: ${stray} — build takes only -c/--configuration and -C/--config-path`,
     );
   }
   const resolved = await resolveRun({
