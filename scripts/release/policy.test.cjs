@@ -42,7 +42,9 @@ test('a release is one exact version and cannot regress latest', () => {
   );
   assert.equal(plan.documentationVersion, '8.x');
   assert.throws(() => createPlan({ ...inputs, version: '8.8.9' }, context, '8.8.9', '8.8.9'));
-  assert.throws(() => createPlan({ ...inputs, version: '8.9.0-rc.1' }, context, '8.8.9', '8.8.9'));
+  const alpha = createPlan({ ...inputs, version: '8.9.0-rc.1' }, context, '8.8.9', '8.8.9');
+  assert.equal(alpha.packages[0].npmTag, 'latest');
+  assert.equal(alpha.documentationVersion, '');
   assert.throws(() => createPlan({ ...inputs, npmTag: 'other' }, context, '8.8.9', '8.8.9'));
   const rc = createPlan({ ...inputs, version: '9.0.0-rc.1', npmTag: 'rc' }, context, '8.8.9', '8.8.9');
   assert.equal(rc.packages[0].npmTag, 'rc');

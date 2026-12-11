@@ -44,10 +44,10 @@ Open **Actions → Release → Run workflow** on `master`:
 | `operation`     | `dry-run` (default), `publish`, or `resume`                       |
 | `kind`          | `release` or `snapshot`                                           |
 | `version`       | Exact semver for releases; empty for snapshots                    |
-| `npm_tag`       | `latest` for stable; `next`, `rc`, `alpha` for prereleases        |
+| `npm_tag`       | `latest` for releases; `next`, `rc`, `alpha` for side lines        |
 | `source_run_id` | Original publishing run ID, for resume only                       |
 
-Examples: `version=20.52.0, npm_tag=latest`; `version=21.0.0-rc.12, npm_tag=rc`; `kind=snapshot, npm_tag=snapshot`.
+Examples: `version=20.52.0, npm_tag=latest`; `version=21.0.0-alpha.2, npm_tag=latest`; `kind=snapshot, npm_tag=snapshot`.
 A release must be newer than npm `latest` and must not move its dist-tag backward.
 
 Review and merge the version PR afterwards.

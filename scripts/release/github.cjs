@@ -106,7 +106,7 @@ async function ensureRelease(github, manifest, notes) {
   );
   if (existing) {
     check(
-      !existing.draft && existing.prerelease === (pkg.npmTag !== 'latest'),
+      !existing.draft && existing.prerelease === pkg.version.includes('-'),
       'Existing GitHub release has conflicting state'
     );
     return existing;
@@ -129,7 +129,7 @@ async function ensureRelease(github, manifest, notes) {
     name: pkg.version,
     body: notes,
     draft: false,
-    prerelease: pkg.npmTag !== 'latest',
+    prerelease: pkg.version.includes('-'),
     make_latest: makeLatest ? 'true' : 'false',
   });
 }

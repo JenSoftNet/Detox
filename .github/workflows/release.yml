@@ -18,7 +18,7 @@ on:
         description: 'Exact semver for release; leave empty for snapshots and resume'
         type: string
       npm_tag:
-        description: 'latest for stable (also refreshes the major docs version), next/rc/alpha for prerelease, snapshot for snapshots'
+        description: 'latest for any release (a stable one also refreshes the major docs version), next/rc/alpha to keep a prerelease off latest, snapshot for snapshots'
         type: choice
         options: [latest, next, rc, alpha, snapshot]
         default: latest

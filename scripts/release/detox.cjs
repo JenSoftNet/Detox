@@ -37,7 +37,7 @@ module.exports = {
   versionFiles: ['package.json', 'detox/package.json'],
   // Only one docs snapshot per major (e.g. 20.x), refreshed by every stable release.
   documentationVersion: (version, npmTag) =>
-    npmTag === 'latest' ? `${version.split('.')[0]}.x` : '',
+    npmTag === 'latest' && !version.includes('-') ? `${version.split('.')[0]}.x` : '',
   prereleaseTags: ['next', 'rc', 'alpha'],
   // Native CI: the iOS e2e job of this workflow, run on the m1max farm for the exact source commit.
   nativeWorkflow: '.github/workflows/farm-e2e.yml',
