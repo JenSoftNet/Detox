@@ -114,8 +114,8 @@ function createPlan(inputs, context, packageVersion, latest) {
       `Releases require latest or one of ${adapter.prereleaseTags.join(', ')}`
     );
     check(
-      inputs.npmTag === 'latest' ? parsed.pre.length === 0 : parsed.pre.length > 0,
-      'Use latest for stable versions and a prerelease tag for prereleases'
+      inputs.npmTag === 'latest' || parsed.pre.length > 0,
+      'A stable version goes to latest'
     );
     check(compareVersions(selected, latest) > 0, 'A new release must be newer than npm latest');
   }
@@ -182,7 +182,7 @@ function validateManifest(manifest, { publishing = false } = {}) {
     check(
       manifest.kind === 'snapshot'
         ? pkg.npmTag === 'snapshot' && pkg.version.endsWith(`-snapshot.gha.${manifest.runId}`)
-        : (pkg.npmTag === 'latest' && !parsed.pre.length) ||
+        : pkg.npmTag === 'latest' ||
             (adapter.prereleaseTags.includes(pkg.npmTag) && parsed.pre.length > 0),
       'Artifact version/channel mismatch'
     );
