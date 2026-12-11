@@ -70,14 +70,14 @@ async function build() {
     outfile: 'detox/dist/server.js',
   });
 
-  // `detox/runners/jest/*` — the jest integration (spec 010). Five thin
+  // `detox/runners/jest/*` — the jest integration (spec 010). Six thin
   // entries over packages/compat/src/jest; `detox/client` stays external
   // in each, so every bundle shares one dist/client.js at runtime (and
   // the compat state box makes the compat copies share one session).
   // jest-environment-node and @jest/reporters are resolved from the project
   // at runtime (createRequire on cwd) — the tarball bundles no jest.
   const jestRunnerCtxs = await Promise.all(
-    ['index', 'testEnvironment', 'globalSetup', 'globalTeardown', 'reporter'].map((entry) =>
+    ['index', 'testEnvironment', 'globalSetup', 'globalTeardown', 'reporter', 'runner'].map((entry) =>
       esbuild.context({
         ...commonOptions,
         entryPoints: [`packages/compat/src/jest/${entry}.ts`],

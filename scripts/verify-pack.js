@@ -274,7 +274,7 @@ try {
   }
   const jestProbe = `
     const assert = require('node:assert/strict');
-    for (const p of ['testEnvironment', 'globalSetup', 'globalTeardown', 'reporter']) {
+    for (const p of ['testEnvironment', 'globalSetup', 'globalTeardown', 'reporter', 'runner']) {
       require.resolve('detox/runners/jest/' + p);
     }
     const runnersIndex = require('detox/runners/jest');

@@ -450,14 +450,26 @@ describe('composeRun — testRunner and runnerArgs', () => {
     );
   });
 
-  it('retries/bail/detached/forwardEnv/inspectBrk each warn ONCE by name', () => {
+  it('bail/detached/forwardEnv/inspectBrk each warn ONCE by name', () => {
     const config = {
       ...baseConfig(),
       testRunner: { args: {}, retries: 2, bail: true, detached: true, forwardEnv: true, inspectBrk: true },
     };
     const { warnings } = compose(config);
-    for (const key of ['retries', 'bail', 'detached', 'forwardEnv', 'inspectBrk']) {
+    for (const key of ['bail', 'detached', 'forwardEnv', 'inspectBrk']) {
       expect(warnings.filter((w) => w.includes(`testRunner.${key}`))).toHaveLength(1);
+    }
+    expect(warnings.some((w) => w.includes('testRunner.retries'))).toBe(false);
+  });
+
+  it('testRunner.retries is the number of extra attempts for a failed file', () => {
+    expect(compose({ ...baseConfig(), testRunner: { retries: 3 } }).retries).toBe(3);
+    expect(compose({ ...baseConfig(), testRunner: { retries: 0 } }).retries).toBe(0);
+    expect(compose(baseConfig()).retries).toBeUndefined();
+    for (const retries of [-1, 1.5, '3', true]) {
+      expect(() => compose({ ...baseConfig(), testRunner: { retries } })).toThrow(
+        /testRunner\.retries: must be a whole non-negative number/,
+      );
     }
   });
 

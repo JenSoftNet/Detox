@@ -1,6 +1,6 @@
 /**
  * The CLI's argv conduct (spec 009). `detox test` consumes
- * exactly two flags — `-c/--configuration`, `-C/--config-path` — and
+ * three flags — `-c/--configuration`, `-C/--config-path`, `--retries` — and
  * forwards every other token to the runner verbatim, in the user's own
  * order: pass-through is a feature, stated in --help. The serving verbs and
  * `build` refuse unknown flags instead (a token bound for nobody is a typo,
@@ -23,19 +23,38 @@ import type { ServerSection } from './compose';
 export interface SplitArgv {
   configuration?: string;
   configPath?: string;
+  /** `--retries N`: extra attempts for a failed test file. */
+  retries?: number;
   /** Everything that is not ours, verbatim, in the user's order. */
   forwarded: string[];
 }
 
 const CONFIGURATION_FLAGS = new Set(['-c', '--configuration']);
 const CONFIG_PATH_FLAGS = new Set(['-C', '--config-path']);
+const RETRIES_FLAG = '--retries';
+
+/** The value of `--retries`: a whole non-negative number. */
+function parseRetries(value: string | undefined): number {
+  const retries = value === undefined || value.trim() === '' ? Number.NaN : Number(value);
+  if (!Number.isInteger(retries) || retries < 0) {
+    throw new UsageError(`${RETRIES_FLAG} must be a whole non-negative number — got ${JSON.stringify(value ?? '')}`);
+  }
+  return retries;
+}
 
 export function splitCliArgv(argv: readonly string[]): SplitArgv {
   const forwarded: string[] = [];
   let configuration: string | undefined;
   let configPath: string | undefined;
+  let retries: number | undefined;
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
+    if (token === RETRIES_FLAG || token.startsWith(`${RETRIES_FLAG}=`)) {
+      const inline = token === RETRIES_FLAG ? undefined : token.slice(RETRIES_FLAG.length + 1);
+      if (inline === undefined) i++;
+      retries = parseRetries(inline ?? argv[i]);
+      continue;
+    }
     if (CONFIGURATION_FLAGS.has(token) || CONFIG_PATH_FLAGS.has(token)) {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith('-')) {
@@ -48,7 +67,7 @@ export function splitCliArgv(argv: readonly string[]): SplitArgv {
     }
     forwarded.push(token);
   }
-  return { configuration, configPath, forwarded };
+  return { configuration, configPath, retries, forwarded };
 }
 
 const COMMON_SERVING_FLAGS = ['--help', '-h', ...CONFIGURATION_FLAGS, ...CONFIG_PATH_FLAGS];
@@ -121,16 +140,19 @@ export interface RunnerEnvInput {
   snapshotPath: string;
   configurationName: string;
   cwd: string;
+  /** Extra attempts for a failed test file; `detox/runners/jest/runner` reads it as `DETOX_RETRIES`. */
+  retries?: number;
 }
 
 /** @issue DTX-5011: sets the snapshot path, resolved DETOX_CONFIGURATION, and PATH's node_modules/.bin prefix. */
-export function buildRunnerEnv({ base, snapshotPath, configurationName, cwd }: RunnerEnvInput): Record<string, string | undefined> {
+export function buildRunnerEnv({ base, snapshotPath, configurationName, cwd, retries }: RunnerEnvInput): Record<string, string | undefined> {
   const binDir = path.join(cwd, 'node_modules', '.bin');
   const basePath = base.PATH ?? '';
   return {
     ...base,
     DETOX_CONFIG_SNAPSHOT_PATH: snapshotPath,
     DETOX_CONFIGURATION: configurationName,
+    ...(retries === undefined ? {} : { DETOX_RETRIES: String(retries) }),
     PATH: basePath === '' ? binDir : `${binDir}${path.delimiter}${basePath}`,
   };
 }
