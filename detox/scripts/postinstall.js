@@ -1,7 +1,5 @@
 const { platform, env } = process;
 
-const { patchGradleByRNVersion } = require('./updateGradle');
-
 const isDarwin = platform === 'darwin';
 const shouldInstallDetox = !env.DETOX_DISABLE_POSTINSTALL;
 
@@ -38,9 +36,4 @@ if (isDarwin && shouldInstallDetox) {
         '       Install Xcode and run `detox build-framework-cache` before running tests.',
     );
   }
-}
-
-// Android is disabled on the v21 alpha branch; the gradle patch runs on demand.
-if (env.DETOX_ANDROID_POSTINSTALL === '1') {
-  patchGradleByRNVersion();
 }
