@@ -21,6 +21,8 @@ class WebSocket : NSObject, URLSessionWebSocketDelegate {
 	var sessionId: String?
 	private var urlSession: URLSession!
 	private var webSocketSessionTask: URLSessionWebSocketTask?
+	/// The task queues what it is handed before it opens and sends it ahead of the login.
+	private var isOpen = false
 	weak var delegate: WebSocketDelegate?
 	
 	override init() {
@@ -30,6 +32,7 @@ class WebSocket : NSObject, URLSessionWebSocketDelegate {
 	
 	func connect(toServer server: URL, withSessionId sessionId: String) {
 		self.sessionId = sessionId
+		isOpen = false
 		
 		webSocketSessionTask = urlSession.webSocketTask(with: server)
 		webSocketSessionTask?.resume()
@@ -41,6 +44,11 @@ class WebSocket : NSObject, URLSessionWebSocketDelegate {
 	}
 	
 	func sendAction(_ type: String, params: [String : Any], messageId: NSNumber) {
+		guard isOpen else {
+			log.info("Action not sent, the socket is not open yet: \(type)")
+			return
+		}
+		
 		let data : [String: Any] = ["type": type, "params": params, "messageId": messageId]
 		do {
 			let data = try JSONSerialization.data(withJSONObject: data, options: [])
@@ -76,6 +84,7 @@ class WebSocket : NSObject, URLSessionWebSocketDelegate {
 	}
 	
 	func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol pr: String?) {
+		isOpen = true
 		onDidOpen()
 		receive()
 		

@@ -776,6 +776,7 @@ export class AppGateway {
 
   private _accept(socket: WebSocket, _request: IncomingMessage): void {
     let session: AppSession | undefined;
+    let refused = false;
     // A socket that has not logged in names no session. While exactly one launch waits on this
     // device, it is told under that launch — for as long as the launch still waits; otherwise server-rank,
     // quietly. Once per claim (once per listener, server-rank): a refused app redials every second.
@@ -812,9 +813,23 @@ export class AppGateway {
         session._handleFrame(frame);
         return;
       }
+      // A turned-away socket says nothing more: a login queued behind the
+      // refused frame must not start a session on a closing socket.
+      if (refused) return;
+      // The native side can queue its `ready` ahead of its `login` when the
+      // app finishes launching before the socket opens. The frame carries
+      // nothing the `isReady` probe after login does not ask again.
+      if (frame.type === 'ready') {
+        sayUnnamed('early-ready', '[gateway] an app said "ready" before logging in — ignored', {});
+        return;
+      }
       session = this._login(socket, frame);
-      if (session) clearTimeout(loginDeadline);
-      else socket.close(1008);
+      if (session) {
+        clearTimeout(loginDeadline);
+      } else {
+        refused = true;
+        socket.close(1008);
+      }
     });
 
     socket.on('close', (code: number) => {
@@ -854,7 +869,8 @@ export class AppGateway {
 
   /**
    * The first frame must be a well-formed `login` (role `app`, a string
-   * session id — the dialect checks stay) or the connection is turned away.
+   * session id — the dialect checks stay) or the connection is turned away;
+   * an early `ready` is skipped before it gets here.
    * Any well-formed one is accepted: whoever dials this listener is on this
    * device, and the id says which app.
    */

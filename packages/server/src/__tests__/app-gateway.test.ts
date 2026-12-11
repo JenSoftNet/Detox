@@ -878,9 +878,57 @@ describe('the login discipline of the app port', () => {
       eager.addEventListener('close', () => resolve()),
     );
     eager.addEventListener('open', () =>
-      eager.send(JSON.stringify({ type: 'ready', messageId: -1000 })),
+      eager.send(JSON.stringify({ type: 'isReady', messageId: -1000 })),
     );
     await eagerClosed;
+  });
+
+  /**
+   * The native side sends `ready` as soon as the app is idle and `login` only
+   * once its socket has opened, so an app that launches faster than the
+   * socket opens queues `ready` first. The session must survive it.
+   */
+  it('skips a "ready" that arrives ahead of the login', async () => {
+    const gateway = await AppGateway.listen({ deviceId: 'udid-1' });
+    gateways.push(gateway);
+    const pending = gateway.expectLogin('com.example.eager');
+    const sent: string[] = [];
+    const app = new WsClient(gateway.url);
+    app.on('open', () => {
+      app.send(JSON.stringify({ type: 'ready', messageId: -1000 }));
+      app.send(JSON.stringify({ type: 'login', messageId: 0, params: { sessionId: 'com.example.eager', role: 'app' } }));
+    });
+    app.on('message', (data: Buffer) => {
+      const frame = JSON.parse(data.toString()) as Frame;
+      sent.push(frame.type);
+      if (frame.type === 'isReady') app.send(JSON.stringify({ type: 'ready', messageId: frame.messageId }));
+    });
+    const session = await pending.session;
+    await session.ready;
+    expect(session.dead).toBe(false);
+    expect(sent).toContain('isReady');
+    app.close();
+  });
+
+  /** A login queued behind a refused first frame starts no session on the closing socket. */
+  it('accepts nothing more from a socket it turned away', async () => {
+    const gateway = await AppGateway.listen({ deviceId: 'udid-1' });
+    gateways.push(gateway);
+    const pending = gateway.expectLogin('com.example.late');
+    let loggedIn = false;
+    void pending.session.then(
+      () => (loggedIn = true),
+      () => undefined,
+    );
+    const app = new WsClient(gateway.url);
+    const closed = new Promise<void>((resolve) => app.on('close', () => resolve()));
+    app.on('open', () => {
+      app.send(JSON.stringify({ type: 'isReady', messageId: -1000 }));
+      app.send(JSON.stringify({ type: 'login', messageId: 0, params: { sessionId: 'com.example.late', role: 'app' } }));
+    });
+    await closed;
+    pending.cancel();
+    expect(loggedIn).toBe(false);
   });
 
   it('the socket error sink is inert (see its doc comment for why it is called directly)', () => {
