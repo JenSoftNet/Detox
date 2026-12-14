@@ -308,3 +308,56 @@ describe('one surface object per name (spec 021)', () => {
     expect(Object.keys(box.surface).sort()).toEqual(['by', 'device', 'element', 'expect', 'waitFor']);
   });
 });
+
+interface FileGlobals {
+  device: typeof device;
+  detox: { device: typeof device };
+}
+
+describe('one device per test file, one session per worker', () => {
+  it('a launchApp wrapper one file puts on the global device does not reach the next file', async () => {
+    const server = await initCompat();
+    server.onRequest('setLocation', async () => null);
+    const { sharedSurface } = await import('../state');
+    const globalsOf = (env: DetoxCircusEnvironment): FileGlobals => env.global as unknown as FileGlobals;
+    const launched: string[] = [];
+    const wrap = (file: string, target: typeof device): void => {
+      const orig = target.launchApp.bind(target);
+      target.launchApp = async (...args) => {
+        launched.push(file);
+        return orig(...args);
+      };
+    };
+
+    const first = makeEnvironment();
+    await first.setup();
+    const firstDevice = globalsOf(first).device;
+    try {
+      wrap('first', firstDevice);
+      expect(sharedSurface('device', {})).toBe(firstDevice);
+      expect(globalsOf(first).detox.device).toBe(firstDevice);
+      await expect(firstDevice.setLocation(1, 2)).resolves.toBeUndefined();
+    } finally {
+      await first.teardown();
+    }
+
+    const launchApp = vi.spyOn(device, 'launchApp').mockResolvedValue(undefined);
+    const second = makeEnvironment();
+    await second.setup();
+    const secondDevice = globalsOf(second).device;
+    try {
+      expect(secondDevice).not.toBe(firstDevice);
+      expect(Object.hasOwn(secondDevice, 'launchApp')).toBe(false);
+      expect(sharedSurface('device', {})).toBe(secondDevice);
+      wrap('second', secondDevice);
+      await secondDevice.launchApp();
+      expect(launched).toEqual(['second']);
+      expect(launchApp).toHaveBeenCalledTimes(1);
+      await expect(secondDevice.setLocation(3, 4)).resolves.toBeUndefined();
+    } finally {
+      launchApp.mockRestore();
+      await second.teardown();
+    }
+    expect(sharedSurface('device', {})).toBe(device);
+  });
+});
