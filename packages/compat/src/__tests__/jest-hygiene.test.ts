@@ -311,6 +311,7 @@ describe('one surface object per name (spec 021)', () => {
 
 interface FileGlobals {
   device: typeof device;
+  element: typeof element;
   detox: { device: typeof device };
 }
 
@@ -337,7 +338,7 @@ describe('one device per test file, one session per worker', () => {
       expect(sharedSurface('device', {})).toBe(firstDevice);
       expect(globalsOf(first).detox.device).toBe(firstDevice);
       await expect(firstDevice.setLocation(1, 2)).resolves.toBeUndefined();
-      const fileElement = (first.global as unknown as { element: typeof element }).element;
+      const fileElement = globalsOf(first).element;
       expect(fileElement(by.id('x'))).toEqual(element(by.id('x')));
     } finally {
       await first.teardown();
