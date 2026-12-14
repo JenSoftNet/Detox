@@ -15,7 +15,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DetoxError, DetoxErrorCode } from 'detox/client';
 
-import { cleanup, device, init, type CompatConfig } from '../index';
+import { by, cleanup, device, element, init, type CompatConfig } from '../index';
 import { compatStateBox } from '../state';
 import { DetoxCircusEnvironment } from '../jest/environment';
 import {
@@ -337,6 +337,8 @@ describe('one device per test file, one session per worker', () => {
       expect(sharedSurface('device', {})).toBe(firstDevice);
       expect(globalsOf(first).detox.device).toBe(firstDevice);
       await expect(firstDevice.setLocation(1, 2)).resolves.toBeUndefined();
+      const fileElement = (first.global as unknown as { element: typeof element }).element;
+      expect(fileElement(by.id('x'))).toEqual(element(by.id('x')));
     } finally {
       await first.teardown();
     }
