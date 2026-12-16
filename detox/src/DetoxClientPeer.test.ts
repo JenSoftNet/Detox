@@ -92,6 +92,7 @@ describe('DetoxClientPeer', () => {
       'releaseDevice',
       'installApp',
       'uninstallApp',
+      'resetAppState',
       'launchApp',
       'terminateApp',
       'setPermissions',
