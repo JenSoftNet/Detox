@@ -1,4 +1,8 @@
 import type { ExecOpts, ExecResult } from '@detox-remote/server';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+
 import { DetoxError, DetoxErrorCode, DeviceUnknownStateError } from '@detox-remote/core';
 
 import { resolveIosFrameworkPath } from './framework-cache';
@@ -915,6 +919,31 @@ export class SimulatorOps {
       retries: 0,
       timeout: UTILITY_TIMEOUT_MS,
     });
+  }
+
+  /**
+   * Detox 20's `resetAppState` (`SimulatorDriver.resetAppState`): copies the
+   * installed bundle out of the simulator, uninstalls it, installs the copy.
+   * An app that is not installed fails at `get_app_container`.
+   */
+  async resetAppState({ udid, bundleId, signal }: UninstallAppArgs): Promise<void> {
+    refuseFlagShaped('app id', bundleId);
+    const { stdout } = await this._execSimctl({
+      args: ['get_app_container', udid, bundleId],
+      signal,
+      retries: 0,
+      timeout: UTILITY_TIMEOUT_MS,
+    });
+    const container = stdout.trim();
+    const dir = await mkdtemp(join(tmpdir(), 'detox-reset-'));
+    try {
+      const appPath = join(dir, basename(container));
+      await cp(container, appPath, { recursive: true, verbatimSymlinks: true });
+      await this.uninstall({ udid, bundleId, signal });
+      await this.install({ udid, appPath, signal });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   }
 
   /**

@@ -17,6 +17,7 @@ import type {
 import type {
   InstallAppParams,
   UninstallAppParams,
+  ResetAppStateParams,
   LaunchAppParams,
   LaunchAppResult,
   SetPermissionsParams,
@@ -82,6 +83,7 @@ export interface DetoxClientPeer {
   // Device actions (simctl/adb)
   installApp(params: InstallAppParams, opts?: CallOptions): Promise<void>;
   uninstallApp(params: UninstallAppParams, opts?: CallOptions): Promise<void>;
+  resetAppState(params: ResetAppStateParams, opts?: CallOptions): Promise<void>;
   launchApp(params: LaunchAppParams, opts?: CallOptions): Promise<LaunchAppResult>;
   /** `device.apps.attach` (spec 015): waits for a ready session; never spawns. */
   attachApp(params: AttachAppParams, opts?: CallOptions): Promise<AppHandleResult>;
@@ -140,6 +142,7 @@ export interface DetoxServerPeer {
   // Device actions (simctl/adb)
   onInstallApp(handler: RequestHandler<InstallAppParams, void>): void;
   onUninstallApp(handler: RequestHandler<UninstallAppParams, void>): void;
+  onResetAppState(handler: RequestHandler<ResetAppStateParams, void>): void;
   onLaunchApp(handler: RequestHandler<LaunchAppParams, LaunchAppResult>): void;
   onAttachApp(handler: RequestHandler<AttachAppParams, AppHandleResult>): void;
   onActivateApp(handler: RequestHandler<ActivateAppParams, AppHandleResult>): void;

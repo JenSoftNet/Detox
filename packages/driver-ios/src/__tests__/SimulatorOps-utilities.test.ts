@@ -13,6 +13,10 @@
  * coverage scope (see vitest.config.mts) — its real behaviour is acceptance's
  * job; its *command lines* are this file's.
  */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DetoxErrorCode } from '@detox-remote/core';
 
@@ -51,6 +55,31 @@ describe('the quick utilities issue exactly one pinned command each', () => {
     await new SimulatorOps({ exec: execMock }).uninstall({ udid: UDID, bundleId: 'com.example.doomed' });
     expect(execMock).toHaveBeenCalledTimes(1);
     expect(argvOf()).toEqual(['/usr/bin/xcrun', 'simctl', 'uninstall', UDID, 'com.example.doomed']);
+  });
+
+  it('resetAppState reinstalls a copy of the installed bundle and removes the copy', async () => {
+    const container = mkdtempSync(join(tmpdir(), 'detox-container-'));
+    const app = join(container, 'Example.app');
+    mkdirSync(app);
+    writeFileSync(join(app, 'Info.plist'), 'plist');
+    execMock.mockResolvedValueOnce({ stdout: `${app}\n`, stderr: '' });
+    let installed = '';
+    execMock.mockResolvedValueOnce({ stdout: '', stderr: '' });
+    execMock.mockImplementationOnce(async (opts: ExecOpts) => {
+      installed = opts.args[3];
+      expect(readFileSync(join(installed, 'Info.plist'), 'utf8')).toBe('plist');
+      return { stdout: '', stderr: '' };
+    });
+    try {
+      await new SimulatorOps({ exec: execMock }).resetAppState({ udid: UDID, bundleId: 'com.example.app' });
+    } finally {
+      rmSync(container, { recursive: true, force: true });
+    }
+    expect(argvOf(0)).toEqual(['/usr/bin/xcrun', 'simctl', 'get_app_container', UDID, 'com.example.app']);
+    expect(argvOf(1)).toEqual(['/usr/bin/xcrun', 'simctl', 'uninstall', UDID, 'com.example.app']);
+    expect(argvOf(2)).toEqual(['/usr/bin/xcrun', 'simctl', 'install', UDID, installed]);
+    expect(basename(installed)).toBe('Example.app');
+    expect(existsSync(installed)).toBe(false);
   });
 
   it('openurl hands the URL over untouched — no resolution, no rewriting', async () => {

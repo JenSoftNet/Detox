@@ -406,6 +406,10 @@ export class IosSimulatorDriver implements DeviceDriver, PoolDriver {
     return this._ops.uninstall({ udid, bundleId, signal });
   }
 
+  resetAppState({ udid, bundleId, signal }: UdidArgs & DriverBundleArgs): Promise<void> {
+    return this._ops.resetAppState({ udid, bundleId, signal });
+  }
+
   /** Opening a URL launches a process (the handling app, or Safari) — the device is no longer known launch-free. */
   async openUrl({ udid, url, signal }: UdidArgs & DriverOpenUrlArgs): Promise<void> {
     await this._spoilCleanBoot(udid);
@@ -690,6 +694,10 @@ class IosSimulatorLease implements DeviceLease {
 
   uninstall(args: DriverBundleArgs): Promise<void> {
     return this._driver.uninstall({ udid: this.id, ...args });
+  }
+
+  resetAppState(args: DriverBundleArgs): Promise<void> {
+    return this._driver.resetAppState({ udid: this.id, ...args });
   }
 
   openUrl(args: DriverOpenUrlArgs): Promise<void> {

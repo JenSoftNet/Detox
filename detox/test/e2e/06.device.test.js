@@ -29,8 +29,7 @@ describe('Device', () => {
     await expect(element(by.text('Hello!!!'))).toBeVisible();
   });
 
-  // @issue 3 - Implement device.resetAppState
-  it.failing('resetAppState() + relaunch() - should tap successfully', async () => {
+  it('resetAppState() + relaunch() - should tap successfully', async () => {
     await device.resetAppState();
     await device.relaunchApp();
     await element(by.text('Sanity')).tap();
@@ -38,8 +37,7 @@ describe('Device', () => {
     await expect(element(by.text('Hello!!!'))).toBeVisible();
   });
 
-  // @issue 3 - Implement device.resetAppState
-  it.failing('launch({ resetAppState: true }) - should keep permissions', async () => {
+  it('launch({ resetAppState: true }) - should keep permissions', async () => {
     await device.launchApp({ resetAppState: true, permissions: { location: 'always' } });
     await element(by.text('Location')).tap();
     await element(by.id('get_location_button')).tap();

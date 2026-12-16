@@ -198,6 +198,9 @@ function fakeSimulatorOps(overrides: OpsOverrides = {}): FakeOps {
     uninstall: async (args: UninstallAppArgs) => {
       record('uninstall')(args, args.bundleId);
     },
+    resetAppState: async (args: UninstallAppArgs) => {
+      record('resetAppState')(args, args.bundleId);
+    },
     openUrl: async (args: OpenUrlArgs) => {
       record('openUrl')(args, args.url);
     },
@@ -257,6 +260,7 @@ function makeServer(overrides: OpsOverrides = {}) {
 /** Every quick utility, with the params a happy call would carry. */
 const QUICK_UTILITIES = [
   ['uninstallApp', { appId: 'com.example.doomed' }, 'uninstall'],
+  ['resetAppState', { appId: 'com.example.doomed' }, 'resetAppState'],
   ['openURL', { url: 'https://example.com/x' }, 'openUrl'],
   ['setLocation', { lat: 32.0853, lon: 34.7818 }, 'setLocation'],
   ['setStatusBar', { time: '12:34' }, 'setStatusBar'],

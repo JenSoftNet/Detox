@@ -47,6 +47,7 @@ export interface DetoxOperations {
   release: unknown;
   // The device-utilities toolbelt.
   uninstallApp: unknown;
+  resetAppState: unknown;
   openURL: unknown;
   setLocation: unknown;
   setStatusBar: unknown;
@@ -824,6 +825,8 @@ export interface DetoxDevice<Info extends DeviceInfo = DeviceInfo> extends Async
    * semantics: uninstalling an app that is not there succeeds.
    */
   uninstallApp(appId: string, options?: DetoxCallOptions): DetoxOperation<void, 'uninstallApp'>;
+  /** Reinstalls the build already on the device: the app's data is wiped, its binary stays. */
+  resetAppState(appId: string, options?: DetoxCallOptions): DetoxOperation<void, 'resetAppState'>;
   /**
    * Opens a URL on the device. The string is handed to the device untouched —
    * the server never dereferences it, resolves it, or reads its scheme.

@@ -60,6 +60,7 @@ async function withDevice(options: { signal?: AbortSignal } = {}): Promise<{
   });
   for (const method of [
     'uninstallApp',
+    'resetAppState',
     'openURL',
     'setLocation',
     'setStatusBar',
@@ -87,6 +88,7 @@ async function withDevice(options: { signal?: AbortSignal } = {}): Promise<{
 /** Every utility, called through the public sugar, with what it must send. */
 const CALLS: readonly [string, (device: DetoxDevice) => Promise<void>, Record<string, unknown>][] = [
   ['uninstallApp', (d) => d.uninstallApp('com.example.doomed'), { appId: 'com.example.doomed' }],
+  ['resetAppState', (d) => d.resetAppState('com.example.doomed'), { appId: 'com.example.doomed' }],
   ['openURL', (d) => d.openURL('https://example.com/x'), { url: 'https://example.com/x' }],
   ['setLocation', (d) => d.setLocation(32.0853, 34.7818), { lat: 32.0853, lon: 34.7818 }],
   ['setStatusBar', (d) => d.setStatusBar({ time: '12:34', wifiBars: 0 }), { time: '12:34', wifiBars: 0 }],
