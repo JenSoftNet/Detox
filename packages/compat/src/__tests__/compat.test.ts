@@ -136,6 +136,7 @@ async function initCompat(overrides: Partial<CompatConfig> = {}): Promise<Fixtur
     'clearKeychain',
     'resetContentAndSettings',
     'uninstallApp',
+    'resetAppState',
     // Spec 006's verbs — the compat mapping's whole point.
     'setPermissions',
     'sendToHome',
@@ -509,16 +510,16 @@ describe('launchApp semantics (spec 006 compat mapping)', () => {
   /**
    * @issue DTX-4010
    * `!== undefined`, not bare key presence: a migrating suite that spreads a config bag —
-   * `{ resetAppState: opts.reset }` with `opts.reset` undefined — must launch, exactly as v20's
-   * `if (params.resetAppState)` does.
+   * `{ disableTouchIndicators: opts.x }` with `opts.x` undefined — must launch, exactly as v20
+   * reads its options by value.
    */
   it('an explicitly-undefined UNKNOWN option is not a refusal — v20 reads options by value', async () => {
     const { received } = await initCompat();
     received.length = 0;
-    await device.launchApp({ resetAppState: undefined } as never);
+    await device.launchApp({ disableTouchIndicators: undefined } as never);
     expect(received.map((r) => r.method)).toEqual(['launchApp']);
     // …while a real value is still the typed refusal.
-    await expect(device.launchApp({ resetAppState: true } as never)).rejects.toMatchObject({
+    await expect(device.launchApp({ disableTouchIndicators: true } as never)).rejects.toMatchObject({
       code: DetoxErrorCode.DETOX_NOT_IMPLEMENTED,
     });
   });
@@ -563,6 +564,34 @@ describe('launchApp semantics (spec 006 compat mapping)', () => {
     });
   });
 
+  it('resetAppState terminates the running app, resets it, then applies permissions', async () => {
+    const { received } = await initCompat();
+    await device.launchApp();
+    received.length = 0;
+    await device.launchApp({ resetAppState: true, permissions: { camera: 'YES' } });
+    expect(received.map((r) => r.method)).toEqual([
+      'terminateApp',
+      'resetAppState',
+      'setPermissions',
+      'launchApp',
+    ]);
+    expect(received[1]?.params).toMatchObject({ appId: 'com.wix.detox-example' });
+  });
+
+  it('device.resetAppState defaults to the selected app and terminates it first', async () => {
+    const { received } = await initCompat();
+    await device.launchApp();
+    received.length = 0;
+    await device.resetAppState();
+    expect(received.map((r) => r.method)).toEqual(['terminateApp', 'resetAppState']);
+    received.length = 0;
+    await device.resetAppState('com.a', 'com.b');
+    expect(received.map((r) => [r.method, r.params.appId])).toEqual([
+      ['resetAppState', 'com.a'],
+      ['resetAppState', 'com.b'],
+    ]);
+  });
+
   /**
    * @issue DTX-4011
    * v20's `_assertHasSingleParam` counts truthiness, not presence — an explicitly-undefined
@@ -573,9 +602,9 @@ describe('launchApp semantics (spec 006 compat mapping)', () => {
     await expect(
       device.launchApp({ url: 'x://y', userActivity: { activityType: 'z' } }),
     ).rejects.toMatchObject({ code: DetoxErrorCode.DETOX_INVALID_ARGUMENT });
-    await expect(device.launchApp({ resetAppState: true } as never)).rejects.toMatchObject({
+    await expect(device.launchApp({ disableTouchIndicators: true } as never)).rejects.toMatchObject({
       code: DetoxErrorCode.DETOX_NOT_IMPLEMENTED,
-      details: { options: ['resetAppState'] },
+      details: { options: ['disableTouchIndicators'] },
     });
     await device.launchApp({ url: undefined, launchArgs: undefined });
   });
@@ -1163,7 +1192,6 @@ describe('the unported v20 surface', () => {
   it('every unported verb is a typed refusal naming itself — never a silent no-op', async () => {
     await initCompat();
     const refusals: Array<() => Promise<never>> = [
-      () => device.resetAppState(),
       () => device.takeScreenshot(),
       () => device.captureViewHierarchy(),
       () => device.pressBack(),

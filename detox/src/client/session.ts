@@ -859,6 +859,15 @@ class DetoxDeviceImpl implements DetoxDevice {
     }) as DetoxOperation<void, 'uninstallApp'>;
   }
 
+  resetAppState(appId: string, options: DetoxCallOptions = {}): DetoxOperation<void, 'resetAppState'> {
+    return this.#call('resetAppState', options, async (op) => {
+      await this.#deps.client.resetAppState(
+        { allocationId: this.info.allocationId, appId },
+        this.#wireOptions(op),
+      );
+    }) as DetoxOperation<void, 'resetAppState'>;
+  }
+
   openURL(url: string, options: DetoxCallOptions = {}): DetoxOperation<void, 'openURL'> {
     return this.#call('openURL', options, async (op) => {
       await this.#deps.client.openURL(

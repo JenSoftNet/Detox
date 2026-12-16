@@ -468,6 +468,7 @@ describe('names', () => {
     expect(describeRpc('installApp', { appId: 'com.x' })).toBe('installApp com.x');
     expect(describeRpc('installApp', {})).toBe('installApp');
     expect(describeRpc('uninstallApp', { appId: 'com.x' })).toBe('uninstallApp com.x');
+    expect(describeRpc('resetAppState', { appId: 'com.x' })).toBe('resetAppState com.x');
     expect(describeRpc('reloadReactNative', { appHandleId: 'h' })).toBe('reloadReactNative');
     expect(describeRpc('invoke', { invocation: 42 })).toBe('invoke');
   });

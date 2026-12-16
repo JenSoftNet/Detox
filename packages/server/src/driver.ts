@@ -186,6 +186,8 @@ export interface DeviceLease {
   resume?(args: DriverBundleArgs): Promise<void>;
   install?(args: DriverInstallArgs): Promise<void>;
   uninstall?(args: DriverBundleArgs): Promise<void>;
+  /** Reinstalls the installed build: the app's data is wiped, its binary stays. */
+  resetAppState?(args: DriverBundleArgs): Promise<void>;
   openUrl?(args: DriverOpenUrlArgs): Promise<void>;
   setLocation?(args: DriverSetLocationArgs): Promise<void>;
   setStatusBar?(args: DriverStatusBarArgs): Promise<void>;

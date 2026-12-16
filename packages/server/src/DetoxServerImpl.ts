@@ -47,6 +47,7 @@ import type {
   ShutdownDeviceRequest,
   ShutdownDeviceResponse,
   UninstallAppParams,
+  ResetAppStateParams,
   UnmatchFaceParams,
   UnmatchFingerParams,
   WaitForActiveParams,
@@ -333,6 +334,7 @@ export class DetoxServerImpl {
 
     // The device-utilities toolbelt (spec 005).
     this._serverPeer.onUninstallApp(this._handleUninstallApp.bind(this));
+    this._serverPeer.onResetAppState(this._handleResetAppState.bind(this));
     this._serverPeer.onOpenURL(this._handleOpenURL.bind(this));
     this._serverPeer.onSetLocation(this._handleSetLocation.bind(this));
     this._serverPeer.onSetStatusBar(this._handleSetStatusBar.bind(this));
@@ -594,6 +596,18 @@ export class DetoxServerImpl {
       if (typeof allocation.lease.uninstall !== 'function') throw notImplementedError('uninstallApp');
       this._say(ctx, 'info', '[server] uninstallApp —', params.appId, 'on', deviceId);
       return allocation.lease.uninstall({
+        bundleId: params.appId as string,
+        signal: ctx.signal,
+      });
+    });
+  }
+
+  private _handleResetAppState(params: ResetAppStateParams, ctx: RequestContext): Promise<void> {
+    return this._deviceAction(params, (deviceId, allocation) => {
+      this._requireParam('resetAppState', 'appId', params.appId);
+      if (typeof allocation.lease.resetAppState !== 'function') throw notImplementedError('resetAppState');
+      this._say(ctx, 'info', '[server] resetAppState —', params.appId, 'on', deviceId);
+      return allocation.lease.resetAppState({
         bundleId: params.appId as string,
         signal: ctx.signal,
       });

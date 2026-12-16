@@ -56,6 +56,11 @@ export interface UninstallAppParams extends DeviceActionParams {
   appId?: string;
 }
 
+/** Reinstalls the build already on the device: the app's data is wiped, its binary stays. */
+export interface ResetAppStateParams extends DeviceActionParams {
+  appId?: string;
+}
+
 /**
  * `launchApp` takes only what physically becomes the app's argv (spec 006):
  * launch args, language/locale, and at-launch payloads.
