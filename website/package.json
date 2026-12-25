@@ -21,17 +21,12 @@
     "@easyops-cn/docusaurus-search-local": "0.36.0",
     "@mdx-js/react": "^1.6.21",
     "clsx": "^1.1.1",
-    "docusaurus": "^1.14.7",
     "docusaurus-plugin-sass": "^0.2.3",
-    "file-loader": "^6.2.0",
     "prism-react-renderer": "^1.2.1",
     "react": "^17.0.1",
     "react-dom": "^17.0.1",
-    "react-loader-spinner": "^5.3.4",
     "sass": "^1.57.1",
-    "sass-loader": "^13.2.0",
-    "url-loader": "^4.1.1",
-    "zx": "^7.1.1"
+    "sass-loader": "^13.2.0"
   },
   "browserslist": {
     "production": [
