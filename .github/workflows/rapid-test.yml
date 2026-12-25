@@ -20,31 +20,45 @@ on:
       - '!**.md'
   pull_request:
     branches: [master]
-    paths:
-      - '.github/workflows/rapid-test.yml'
-      - 'detox/**'
-      - 'packages/**'
-      - 'specs/**'
-      - 'scripts/**'
-      - '*.mjs'
-      - '*.mts'
-      - '*.json'
-      - '*.ts'
-      - 'esbuild.config.js'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
-      - '.nvmrc'
-      - '!**.md'
 
 permissions:
   contents: read
 
 jobs:
 
+  # A pull request always starts this workflow, so the check named "Rapid gate" always exists.
+  # `changes` tells whether the pull request touches what the jobs below check
+  # (the same paths as the push trigger above).
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.pick.outputs.code }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # Both names of a renamed file; the API lists at most 3000 files.
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+            watched='^(\.github/workflows/rapid-test\.yml|detox/.*|packages/.*|specs/.*|scripts/.*|[^/]+\.(mjs|mts|json|ts)|esbuild\.config\.js|yarn\.lock|\.yarnrc\.yml|\.nvmrc)$'
+            if [ "$(grep -c . <<<"$files")" -ge 3000 ] || grep -vE '\.md$' <<<"$files" | grep -qE "$watched"; then code=true; else code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code=$code"
+
   linux:
     name: Linux
     # The version PR of a release changes only version strings: CI passed on its source commit.
-    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && !startsWith(github.head_ref, 'ci/update-version-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
@@ -86,7 +100,8 @@ jobs:
 
   bundled:
     name: Bundled packages
-    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && !startsWith(github.head_ref, 'ci/update-version-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
@@ -109,7 +124,8 @@ jobs:
 
   types:
     name: Type bundles
-    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && !startsWith(github.head_ref, 'ci/update-version-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
@@ -130,3 +146,22 @@ jobs:
       - run: yarn build && yarn build:types
       - name: Pack and install the tarball
         run: node scripts/verify-pack.js
+
+  # The one check to require: it passes when every job above passed or was skipped.
+  # Every job of this workflow is listed in `needs`.
+  gate:
+    name: Rapid gate
+    needs: [changes, linux, bundled, types]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          if jq -e '.changes.result != "success" or any(.[]; .result != "success" and .result != "skipped")' <<<"$NEEDS" >/dev/null; then
+            echo "::error::A job failed, was cancelled or did not run"
+            exit 1
+          fi
