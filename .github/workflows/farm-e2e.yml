@@ -66,11 +66,13 @@ jobs:
           none='^(docs/|website/|examples/|specs/|scripts/release/|\.github/ISSUE_TEMPLATE/|\.github/workflows/website\.yml$)|\.md$'
           sanity='^packages/(relay|perfetto)/'
           case "$EVENT" in
-            pull_request) files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename') ;;
+            pull_request) files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') ;;
             push) files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$SHA" --paginate --jq '.files[].filename' 2>/dev/null || echo unknown) ;;
             *) files=unknown ;;
           esac
-          if [ -z "$files" ]; then suite=none
+          # The API lists at most 3000 files of a pull request.
+          if [ "$(grep -c . <<<"$files")" -ge 3000 ]; then suite=full
+          elif [ -z "$files" ]; then suite=none
           elif ! grep -qvE "$none" <<<"$files"; then suite=none
           elif ! grep -qvE "$none|$sanity" <<<"$files"; then suite=sanity
           else suite=full; fi
@@ -452,3 +454,33 @@ jobs:
           name: ios-framework
           path: detox/Detox-ios-*.tbz
           if-no-files-found: error
+
+  # The one check to require: it passes when every job above passed or was skipped
+  # and, for a pull request that changes code, the suite ran on the farm.
+  # Every job of this workflow is listed in `needs`.
+  gate:
+    name: Farm gate
+    needs: [triage, native-cached, macos-native, linux-js, pack, farm-e2e, farm-e2e-reused]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every job passed or was skipped, and the suite ran
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          SUITE: ${{ needs.triage.outputs.suite }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          if jq -e '.triage.result != "success" or any(.[]; .result != "success" and .result != "skipped")' <<<"$NEEDS" >/dev/null; then
+            echo "::error::A job failed, was cancelled or did not run"
+            exit 1
+          fi
+          # Version pull requests of a release skip the farm; pull requests from forks do not run on it.
+          if [ "$EVENT" = pull_request ] && [ "$SUITE" != none ] && [[ "$HEAD_REF" != ci/update-version-* ]]; then
+            if ! jq -e '."farm-e2e".result == "success" or ."farm-e2e-reused".result == "success"' <<<"$NEEDS" >/dev/null; then
+              echo "::error::The suite did not run on the farm"
+              exit 1
+            fi
+          fi
