@@ -1,9 +1,10 @@
 name: Farm e2e (iOS)
 
 # Each job builds what its platform can; `pack` assembles the one tarball;
-# `farm-e2e` deploys that tarball to the m1max farm node and runs the suite
-# against it over the tailnet. See scripts/farm/deploy.sh and the server's
-# FarmConfig for the deploy contract.
+# `farm-e2e` deploys that tarball to both farm nodes (m1max, m1pro) and runs
+# the suite over the tailnet through the farm's relay, which hands each jest
+# worker a simulator on either node. See scripts/farm/deploy.sh and the
+# server's FarmConfig for the deploy contract.
 
 # A pull request runs once (pull_request); a push runs only on master, so the
 # same commit never queues twice for the one farm.
@@ -65,11 +66,13 @@ jobs:
           none='^(docs/|website/|examples/|specs/|scripts/release/|\.github/ISSUE_TEMPLATE/|\.github/workflows/website\.yml$)|\.md$'
           sanity='^packages/(relay|perfetto)/'
           case "$EVENT" in
-            pull_request) files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename') ;;
+            pull_request) files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') ;;
             push) files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$SHA" --paginate --jq '.files[].filename' 2>/dev/null || echo unknown) ;;
             *) files=unknown ;;
           esac
-          if [ -z "$files" ]; then suite=none
+          # The API lists at most 3000 files of a pull request.
+          if [ "$(grep -c . <<<"$files")" -ge 3000 ]; then suite=full
+          elif [ -z "$files" ]; then suite=none
           elif ! grep -qvE "$none" <<<"$files"; then suite=none
           elif ! grep -qvE "$none|$sanity" <<<"$files"; then suite=sanity
           else suite=full; fi
@@ -148,6 +151,8 @@ jobs:
       - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
         with:
           node-version-file: '.nvmrc'
+      - name: Scan the lockfile
+        run: node scripts/release/audit-lockfile.cjs
       - name: Select Xcode
         env:
           XCODE_DIR: ${{ vars.MACOS_DEVELOPER_DIR }}
@@ -167,9 +172,8 @@ jobs:
         with:
           path: detox/test/ios/build/Build/Products/Release-iphonesimulator/example.app
           key: test-app-${{ runner.arch }}-${{ vars.MACOS_DEVELOPER_DIR }}-${{ hashFiles('yarn.lock', 'detox/test/package.json', 'detox/test/index.ios.js', 'detox/test/registerEarlyCrashIfNeeded.js', 'detox/test/metro.config.js', 'detox/test/src/**', 'detox/test/ios/**') }}
-      # Only the test app build needs Node: React Native bundles its JS in the Xcode build.
+      # React Native bundles its JS in the Xcode build; the tarball check packs the JS bundles.
       - name: Install dependencies
-        if: steps.app.outputs.cache-hit != 'true'
         run: corepack enable && yarn workspaces focus $JS_WORKSPACES detox-test && yarn build
         env:
           DETOX_DISABLE_POSTINSTALL: true
@@ -181,6 +185,9 @@ jobs:
         if: steps.app.outputs.cache-hit != 'true'
         working-directory: detox/test
         run: yarn build:ios
+      # The macOS-only probes of verify-pack (framework-cache verbs) need a Mac.
+      - name: Pack and install the tarball
+        run: node scripts/verify-pack.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-framework
@@ -202,6 +209,8 @@ jobs:
       - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
         with:
           node-version-file: '.nvmrc'
+      - name: Scan the lockfile
+        run: node scripts/release/audit-lockfile.cjs
       - name: Cache yarn packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -233,11 +242,11 @@ jobs:
       - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
         with:
           node-version-file: '.nvmrc'
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: detox-dist
           path: detox/dist
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ios-framework
           path: detox
@@ -259,7 +268,7 @@ jobs:
     needs: [triage, pack]
     runs-on: ubuntu-latest
     environment: m1max-farm
-    # One run at a time on the farm: a deploy drains the server, which would fail a suite in flight.
+    # One run at a time on the farm: a deploy drains the nodes, which would fail a suite in flight.
     concurrency:
       group: m1max-farm
       cancel-in-progress: false
@@ -271,21 +280,28 @@ jobs:
       contents: read
       id-token: write
     env:
-      FARM_URL: http://100.103.34.36:8765
+      FARM_M1MAX_URL: http://100.103.34.36:8765
+      FARM_M1PRO_URL: http://100.77.149.103:8765
+      # The relay in front of both nodes. It answers 404 on /v1/farm/*: deploys go to each node.
+      FARM_RELAY: ws://100.100.60.121:8767
+      # Simulators behind the relay: 4 on m1max, 3 on m1pro. One jest worker per simulator.
+      FARM_SLOTS: 7
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
       - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
         with:
           node-version-file: '.nvmrc'
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - name: Scan the lockfile
+        run: node scripts/release/audit-lockfile.cjs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: detox-tarball
           path: farm
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: detox-dist
           path: detox/dist
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: test-app
           path: detox/test/ios/build/Build/Products/Release-iphonesimulator
@@ -306,10 +322,21 @@ jobs:
           oauth-client-id: ${{ vars.TS_OIDC_CLIENT_ID }}
           audience: ${{ vars.TS_OIDC_AUDIENCE }}
           tags: tag:ci
+      # Both nodes in parallel; the step fails when either deploy fails.
       - name: Deploy the tarball to the farm
-        run: scripts/farm/deploy.sh farm/*.tgz
+        id: deploy
+        run: |
+          set -o pipefail
+          deploy() { FARM_URL=$2 DETOX_SERVER_TOKEN=$3 scripts/farm/deploy.sh farm/*.tgz 2>&1 | sed -u "s/^/[$1] /"; }
+          deploy m1max "$FARM_M1MAX_URL" "$M1MAX_TOKEN" & m1max=$!
+          deploy m1pro "$FARM_M1PRO_URL" "$M1PRO_TOKEN" & m1pro=$!
+          rc=0
+          wait "$m1max" || rc=1
+          wait "$m1pro" || rc=1
+          exit "$rc"
         env:
-          DETOX_SERVER_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
+          M1MAX_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
+          M1PRO_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN_M1PRO }}
       # A re-run of this job (attempt 2 and later) runs only the test files
       # that did not pass in the previous attempt of the same run.
       - name: Restore the files to re-run
@@ -319,6 +346,14 @@ jobs:
           path: detox/test/e2e-rerun.txt
           key: farm-e2e-rerun-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: farm-e2e-rerun-${{ github.run_id }}-
+      # Jest starts the test files that took longest in an earlier run first,
+      # so the workers finish close together. Its cache keeps those durations.
+      - name: Restore the jest test durations
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: farm-e2e-jest-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: farm-e2e-jest-
       - name: e2e
         id: e2e
         working-directory: detox/test
@@ -334,7 +369,7 @@ jobs:
           elif [ "$SUITE" = full ]; then tests=e2e/
           else tests=e2e/01.sanity.test.js; fi
           echo "$tests" > e2e-rerun.txt
-          yarn detox test -c ios.sim.release $tests --json --outputFile=e2e-results.json
+          yarn detox test -c ios.sim.release $tests --maxWorkers "$FARM_SLOTS" --cacheDirectory "$RUNNER_TEMP/jest-cache" --json --outputFile=e2e-results.json
         env:
           CI: true
           # The test app is a new-architecture build (as in `yarn e2e:ios`); tests pick their expectations by it.
@@ -342,8 +377,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           SUITE: ${{ needs.triage.outputs.suite }}
           E2E_TESTS: ${{ inputs.e2e_tests }}
-          DETOX_CLIENT_SERVER: ws://100.103.34.36:8765
-          DETOX_CLIENT_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
+          DETOX_CLIENT_SERVER: ${{ env.FARM_RELAY }}
+          DETOX_CLIENT_TOKEN: ${{ secrets.DETOX_RELAY_TOKEN }}
+          # A worker whose simulator is not free yet waits for one instead of failing.
+          DETOX_CLIENT_ALLOCATION_TIMEOUT: 900000
+      - name: Save the jest test durations
+        if: always() && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: farm-e2e-jest-${{ github.run_id }}-${{ github.run_attempt }}
       # The failed files of the Jest report, as exact path patterns. Without a
       # report, or with no failed file in it, the next attempt runs the same files again.
       - name: Record the files to re-run
@@ -366,6 +409,26 @@ jobs:
             detox/test/artifacts/
             detox/test/e2e-results.json
           if-no-files-found: ignore
+      # A free farm runs the newest npm release, not the build of the last branch.
+      # This step runs inside the farm's concurrency slot, so it never drains a node under another run.
+      - name: Return the farm to the newest release
+        if: always() && steps.deploy.outcome != 'skipped'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          version=$(scripts/farm/pack-release.sh farm-release)
+          echo "Newest release: $version"
+          deploy() { FARM_URL=$2 DETOX_SERVER_TOKEN=$3 scripts/farm/deploy.sh farm-release/*.tgz 2>&1 | sed -u "s/^/[$1] /"; }
+          deploy m1max "$FARM_M1MAX_URL" "$M1MAX_TOKEN" & m1max=$!
+          deploy m1pro "$FARM_M1PRO_URL" "$M1PRO_TOKEN" & m1pro=$!
+          rc=0
+          wait "$m1max" || rc=1
+          wait "$m1pro" || rc=1
+          [ "$rc" = 0 ] || echo "::warning::The farm still runs this branch's build: the return to $version failed"
+          exit "$rc"
+        env:
+          M1MAX_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
+          M1PRO_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN_M1PRO }}
 
   # Same name as farm-e2e: the release gate reads the job of this name that succeeded.
   # The release takes ios-framework from this run, so it is copied from the reused run.
@@ -380,7 +443,7 @@ jobs:
       - run: echo "The same tree passed the farm in $RUN"
         env:
           RUN: ${{ needs.triage.outputs.reused }}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ios-framework
           run-id: ${{ needs.triage.outputs.reused-id }}
@@ -391,3 +454,33 @@ jobs:
           name: ios-framework
           path: detox/Detox-ios-*.tbz
           if-no-files-found: error
+
+  # The one check to require: it passes when every job above passed or was skipped
+  # and, for a pull request that changes code, the suite ran on the farm.
+  # Every job of this workflow is listed in `needs`.
+  gate:
+    name: Farm gate
+    needs: [triage, native-cached, macos-native, linux-js, pack, farm-e2e, farm-e2e-reused]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every job passed or was skipped, and the suite ran
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          SUITE: ${{ needs.triage.outputs.suite }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          if jq -e '.triage.result != "success" or any(.[]; .result != "success" and .result != "skipped")' <<<"$NEEDS" >/dev/null; then
+            echo "::error::A job failed, was cancelled or did not run"
+            exit 1
+          fi
+          # Version pull requests of a release skip the farm; pull requests from forks do not run on it.
+          if [ "$EVENT" = pull_request ] && [ "$SUITE" != none ] && [[ "$HEAD_REF" != ci/update-version-* ]]; then
+            if ! jq -e '."farm-e2e".result == "success" or ."farm-e2e-reused".result == "success"' <<<"$NEEDS" >/dev/null; then
+              echo "::error::The suite did not run on the farm"
+              exit 1
+            fi
+          fi

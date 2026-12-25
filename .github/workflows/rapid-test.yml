@@ -20,41 +20,57 @@ on:
       - '!**.md'
   pull_request:
     branches: [master]
-    paths:
-      - '.github/workflows/rapid-test.yml'
-      - 'detox/**'
-      - 'packages/**'
-      - 'specs/**'
-      - 'scripts/**'
-      - '*.mjs'
-      - '*.mts'
-      - '*.json'
-      - '*.ts'
-      - 'esbuild.config.js'
-      - 'yarn.lock'
-      - '.yarnrc.yml'
-      - '.nvmrc'
-      - '!**.md'
 
 permissions:
   contents: read
 
 jobs:
 
+  # A pull request always starts this workflow, so the check named "Rapid gate" always exists.
+  # `changes` tells whether the pull request touches what the jobs below check
+  # (the same paths as the push trigger above).
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.pick.outputs.code }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # Both names of a renamed file; the API lists at most 3000 files.
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+            watched='^(\.github/workflows/rapid-test\.yml|detox/.*|packages/.*|specs/.*|scripts/.*|[^/]+\.(mjs|mts|json|ts)|esbuild\.config\.js|yarn\.lock|\.yarnrc\.yml|\.nvmrc)$'
+            if [ "$(grep -c . <<<"$files")" -ge 3000 ] || grep -vE '\.md$' <<<"$files" | grep -qE "$watched"; then code=true; else code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code=$code"
+
   linux:
     name: Linux
     # The version PR of a release changes only version strings: CI passed on its source commit.
-    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && !startsWith(github.head_ref, 'ci/update-version-') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
-      - uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: '.nvmrc'
+      - name: Scan the lockfile
+        run: node scripts/release/audit-lockfile.cjs
       - name: Enable Corepack
         run: corepack enable
       - name: Cache yarn packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .yarn/cache
           key: yarn-${{ runner.os }}-rapid-${{ hashFiles('yarn.lock') }}
@@ -64,6 +80,10 @@ jobs:
         env:
           DETOX_DISABLE_POD_INSTALL: true
           DETOX_DISABLE_POSTINSTALL: true
+      - name: Verify registry signatures
+        run: |
+          npm audit signatures --workspaces=false
+          npm audit signatures --workspace=detox --workspace=packages
       - name: Lint
         run: yarn lint
       - name: Typecheck
@@ -78,16 +98,43 @@ jobs:
         run: yarn lint
         working-directory: detox/test
 
-  types:
-    name: Type bundles
-    if: ${{ !startsWith(github.head_ref, 'ci/update-version-') }}
+  bundled:
+    name: Bundled packages
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && !startsWith(github.head_ref, 'ci/update-version-') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
-      - uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: '.nvmrc'
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - name: Scan the lockfile
+        run: node scripts/release/audit-lockfile.cjs
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-rapid-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-rapid-
+      - run: corepack enable && yarn install --immutable
+        env:
+          DETOX_DISABLE_POD_INSTALL: true
+          DETOX_DISABLE_POSTINSTALL: true
+      - name: Audit bundled packages
+        run: node scripts/release/audit-bundled.cjs
+
+  types:
+    name: Type bundles
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' && !startsWith(github.head_ref, 'ci/update-version-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Scan the lockfile
+        run: node scripts/release/audit-lockfile.cjs
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .yarn/cache
           key: yarn-${{ runner.os }}-rapid-${{ hashFiles('yarn.lock') }}
@@ -97,3 +144,24 @@ jobs:
           DETOX_DISABLE_POD_INSTALL: true
           DETOX_DISABLE_POSTINSTALL: true
       - run: yarn build && yarn build:types
+      - name: Pack and install the tarball
+        run: node scripts/verify-pack.js
+
+  # The one check to require: it passes when every job above passed or was skipped.
+  # Every job of this workflow is listed in `needs`.
+  gate:
+    name: Rapid gate
+    needs: [changes, linux, bundled, types]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          if jq -e '.changes.result != "success" or any(.[]; .result != "success" and .result != "skipped")' <<<"$NEEDS" >/dev/null; then
+            echo "::error::A job failed, was cancelled or did not run"
+            exit 1
+          fi

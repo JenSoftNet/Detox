@@ -7,6 +7,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Scan the lockfile
+      shell: bash
+      run: node scripts/release/audit-lockfile.cjs
     - name: Install locked dependencies
       shell: bash
       env:
@@ -15,6 +18,14 @@ runs:
       run: |
         corepack enable
         yarn install --immutable
+    - name: Verify registry signatures
+      shell: bash
+      run: |
+        npm audit signatures --workspaces=false
+        npm audit signatures --workspace=detox --workspace=packages
+    - name: Audit bundled packages
+      shell: bash
+      run: node scripts/release/audit-bundled.cjs
     - name: Set version and generate documentation for stable releases
       shell: bash
       run: node scripts/release/index.cjs set-version
@@ -28,6 +39,9 @@ runs:
     - name: Build JS
       shell: bash
       run: yarn build && yarn build:types
+    - name: Write component list
+      shell: bash
+      run: node scripts/release/components.cjs write detox/dist/sbom.cdx.json
     - name: Validate versioned documentation
       if: inputs.documentation-version != ''
       shell: bash

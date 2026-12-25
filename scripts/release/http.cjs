@@ -45,4 +45,10 @@ function registryVersion(name, selected, options = {}) {
   );
 }
 
-module.exports = { jsonRequest, githubClient, registryVersion };
+/** The versions that are live on npm, from the full registry document. Unpublished versions are not listed. */
+async function registryVersions(name, options = {}) {
+  const document = await jsonRequest(`https://registry.npmjs.org/${encodeURIComponent(name)}`, options);
+  return Object.keys(document?.versions ?? {});
+}
+
+module.exports = { jsonRequest, githubClient, registryVersion, registryVersions };
