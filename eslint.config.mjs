@@ -35,7 +35,6 @@ export default tseslint.config(
       'detox/src/utils/**',
       'examples/**',
       'website/**',
-      'generation/**',
       'docs/**',
       'scripts/*.sh',
       'scripts/ci.*.js',
