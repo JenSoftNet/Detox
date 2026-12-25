@@ -120,7 +120,7 @@ Please note that preparing React Native apps for the release mode requires groun
 As you might have noticed, this tutorial has no direct connection to Detox itself, which is a correct observation.
 The suggested mocking techniques are a part of the React Native world itself, so please consult the further resources:
 
-- <https://facebook.github.io/metro/>
-- <https://github.com/react-native-community/cli/blob/master/docs/commands.md>
+- [https://facebook.github.io/metro/](https://facebook.github.io/metro/)
+- [https://github.com/react-native-community/cli/blob/master/docs/commands.md](https://github.com/react-native-community/cli/blob/master/docs/commands.md)
 
 Happy Detoxing!
