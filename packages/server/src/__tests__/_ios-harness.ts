@@ -14,6 +14,8 @@ export interface IosHostOptions {
   maxPool?: number;
   simulatorDevicesRoot?: string;
   loginDeadlineMs?: number;
+  /** The port the first device listener tries first; an ephemeral port by default. */
+  preferredPort?: number;
 }
 
 export interface IosHost {
@@ -36,7 +38,7 @@ export function iosHost(simulatorOps: SimulatorOps, options: IosHostOptions = {}
         createDriver: (toolkit) => {
           driver = createDriver(toolkit, {
             simulatorOps,
-            preferredPort: 0,
+            preferredPort: options.preferredPort ?? 0,
             simulatorDevicesRoot: options.simulatorDevicesRoot,
             loginDeadlineMs: options.loginDeadlineMs,
           }) as IosSimulatorDriver;

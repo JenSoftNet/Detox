@@ -21,14 +21,16 @@
  *    `parseFrame` below).
  *
  * Identity: no tokens on this port — a launched app can send no headers.
- * The listener IS the device: whoever dials it is on that device, and the
- * login's session id says which app. Any well-formed login is accepted with
+ * The address names the device: the listener's URL ends with its device id,
+ * and a socket that dialed the URL of another device is closed. The login's
+ * session id says which app. A well-formed login is accepted with
  * the launched app's choreography (`loginSuccess` echoing its id, then the
  * `isReady` probe), so an app launched outside Detox — Xcode, a finger, zero
  * launch arguments — is attachable. A raw login under an id whose session is
  * alive is turned away — the live session keeps the id until its own socket
  * closes; superseding it is `launch`'s explicit act (`supersede`), at the
- * moment of its spawn.
+ * moment of its spawn. A launch's claim is answered only by an app that
+ * dialed this listener's full URL — the URL the launch handed it.
  *
  * No queueing, v20 parity: an invoke for a dead session is an error surfaced
  * to the caller, never a buffer (`TesterConnectionHandler.js:16-33`).
@@ -103,7 +105,10 @@ export interface AppGatewayOptions {
    * machine. Absent → ephemeral.
    */
   preferredPort?: number;
-  /** The device this listener belongs to (the driver's own id) — carried on every session's error payload. */
+  /**
+   * The device this listener belongs to (the driver's own id) — carried on
+   * every session's error payload, and the path of the listener's URL.
+   */
   deviceId?: string;
   /** The driver's decoding of a session id into a bundle id. The identity by default. */
   decodeBundleId?: (sessionId: string) => string;
@@ -652,6 +657,8 @@ export class AppGateway {
   private readonly _wss: WebSocketServer;
   private readonly _host: string;
   private readonly _deviceId: string;
+  /** The path of this listener's URL: `/<device id>`, or empty for a listener without a device id. */
+  private readonly _path: string;
   private readonly _decodeBundleId: (sessionId: string) => string;
   private readonly _loginDeadlineMs: number;
   private readonly _closeGraceMs: number;
@@ -673,6 +680,7 @@ export class AppGateway {
     this._wss = wss;
     this._host = options.host;
     this._deviceId = options.deviceId;
+    this._path = options.deviceId ? `/${encodeURIComponent(options.deviceId)}` : '';
     this._decodeBundleId = options.decodeBundleId;
     this._loginDeadlineMs = options.loginDeadlineMs;
     this._closeGraceMs = options.closeGraceMs;
@@ -710,7 +718,7 @@ export class AppGateway {
     const address = this._wss.address();
     const port = typeof address === 'object' && address ? address.port : 0;
     const authority = this._host.includes(':') ? `[${this._host}]` : this._host;
-    return `ws://${authority}:${String(port)}`;
+    return `ws://${authority}:${String(port)}${this._path}`;
   }
 
   /** The live session under `sessionId`, ready or not; `undefined` when none is connected. */
@@ -851,7 +859,20 @@ export class AppGateway {
     await closed.finally(() => clearTimeout(hardKill));
   }
 
-  private _accept(socket: WebSocket, _request: IncomingMessage): void {
+  private _accept(socket: WebSocket, request: IncomingMessage): void {
+    // The path names the device the app was launched for.
+    const dialed = dialedPath(request);
+    if (this._path && dialed && dialed !== this._path) {
+      socket.on('error', ignoreSocketError);
+      this._refuse(
+        `other-device:${dialed}`,
+        `[gateway] an app dialed "${dialed}", the address of another device — closing`,
+      );
+      socket.close(1008);
+      return;
+    }
+    // A socket on the bare address carries no device claim.
+    const bound = !this._path || dialed === this._path;
     let session: AppSession | undefined;
     let refused = false;
     // A socket that has not logged in names no session. While exactly one launch waits on this
@@ -900,7 +921,7 @@ export class AppGateway {
         sayUnnamed('early-ready', '[gateway] an app said "ready" before logging in — ignored', {});
         return;
       }
-      session = this._login(socket, frame);
+      session = this._login(socket, frame, bound);
       if (session) {
         clearTimeout(loginDeadline);
       } else {
@@ -948,10 +969,10 @@ export class AppGateway {
    * The first frame must be a well-formed `login` (role `app`, a string
    * session id — the dialect checks stay) or the connection is turned away;
    * an early `ready` is skipped before it gets here.
-   * Any well-formed one is accepted: whoever dials this listener is on this
-   * device, and the id says which app.
+   * A well-formed one is accepted; the id says which app. `bound` says the
+   * socket dialed this listener's full URL.
    */
-  private _login(socket: WebSocket, frame: FrozenFrame): AppSession | undefined {
+  private _login(socket: WebSocket, frame: FrozenFrame, bound: boolean): AppSession | undefined {
     if (frame.type !== 'login') {
       return this._refuse(
         `frame:${frame.type}`,
@@ -983,6 +1004,16 @@ export class AppGateway {
       );
     }
     const expectations = this._expected.get(sessionId);
+    // A launch's claim belongs to the app that launch spawned, and that app
+    // dials the full URL. A login from the bare address is turned away for
+    // as long as the claim waits.
+    if (!bound && [...(expectations ?? [])].some((expectation) => !expectation.settled)) {
+      return this._refuse(
+        `unbound:${sessionId}`,
+        `[gateway] a launch waits for its own app under "${sessionId}" — turning away a login from the bare address`,
+        sessionId,
+      );
+    }
     const session = new AppSession(socket, {
       deviceId: this._deviceId,
       sessionId,
@@ -1039,6 +1070,12 @@ export class AppGateway {
     }
     return session;
   }
+}
+
+/** The path a socket dialed, without its query; empty for the bare address. */
+function dialedPath(request: IncomingMessage): string {
+  const path = (request.url ?? '').split('?', 1)[0] ?? '';
+  return path === '/' ? '' : path;
 }
 
 /** Binds one listener and resolves once listening, or rejects with the bind error. */

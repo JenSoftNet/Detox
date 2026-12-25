@@ -249,7 +249,8 @@ describe('IosSimulatorDriver device lifecycle and verbs', () => {
     expect(booted).toBe(true);
     const device = await driver.device('udid-1');
     expect(device.udid).toBe('udid-1');
-    expect(device.apps.url).toMatch(/^ws:\/\/127\.0\.0\.1:\d+$/);
+    // The address ends with the device's own id.
+    expect(device.apps.url).toMatch(/^ws:\/\/127\.0\.0\.1:\d+\/udid-1$/);
     // Same object on re-ask (one listener per device).
     expect(await driver.device('udid-1')).toBe(device);
 
