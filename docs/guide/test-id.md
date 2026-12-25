@@ -182,7 +182,7 @@ In addition, use test ID that clearly describe the associated element, but are a
 
 Make sure the names you give test ID's are completely decoupled and dissociated from everything else in the system. In particular -
 
-:::warning Attention
+:::danger Attention
 
 By all means, **never utilize the element's text / label in the naming of a test ID!**
 Namely, a test ID should never use `text` or `label` props passed to a React Native component.

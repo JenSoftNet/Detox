@@ -2,6 +2,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 import RunningYourTest from './partials/_project-setup-build.mdx';
+import RunningYourTestDebug from './partials/_project-setup-build-debug.mdx';
 
 # Your First Test
 
@@ -159,7 +160,9 @@ await expect(element(by.id('TextAfterButtonPressed'))).toHaveText('Button presse
 
 <Tabs groupId="configurationName">
   <TabItem value="ios.sim.debug" label="iOS (Debug)">
-    <RunningYourTest configurationName={'ios.sim.debug'} debug />
+    <RunningYourTestDebug />
+
+    <RunningYourTest configurationName={'ios.sim.debug'} />
   </TabItem>
   <TabItem value="ios.sim.release" label="iOS (Release)">
     <RunningYourTest configurationName={'ios.sim.release'} />
