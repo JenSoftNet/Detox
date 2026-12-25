@@ -13,6 +13,7 @@ import type {
   ShutdownDeviceResponse,
   InstallAppParams,
   UninstallAppParams,
+  ResetAppStateParams,
   LaunchAppParams,
   LaunchAppResult,
   SetPermissionsParams,
@@ -113,6 +114,7 @@ export class DetoxClientPeer extends DetoxClientPeerBase implements IDetoxClient
   notifyLog = this._peer.createNotification<LogNotification>(LOG_METHOD);
   installApp = this._method<InstallAppParams, void>('installApp');
   uninstallApp = this._method<UninstallAppParams, void>('uninstallApp');
+  resetAppState = this._method<ResetAppStateParams, void>('resetAppState');
   launchApp = this._method<LaunchAppParams, LaunchAppResult>('launchApp');
   attachApp = this._method<AttachAppParams, AppHandleResult>('attachApp');
   activateApp = this._method<ActivateAppParams, AppHandleResult>('activateApp');

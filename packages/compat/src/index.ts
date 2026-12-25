@@ -119,8 +119,7 @@ export interface CompatConfig {
 
 /**
  * The v20 launch options this surface understands (spec 006's compat
- * mapping). Anything else v20 accepted — `resetAppState`,
- * `disableTouchIndicators` — is still a typed refusal naming itself, never a
+ * mapping). Anything else v20 accepted — `disableTouchIndicators` — is still a typed refusal naming itself, never a
  * silent discard.
  */
 export interface CompatLaunchOptions {
@@ -128,6 +127,8 @@ export interface CompatLaunchOptions {
   newInstance?: boolean;
   /** Reinstall before launching: terminate → uninstall → install (v20's order). */
   delete?: boolean;
+  /** Reinstall the installed build before launching: terminate → resetAppState. */
+  resetAppState?: boolean;
   /** Applied before the launch, through `device.setPermissions`. */
   permissions?: Record<string, string>;
   launchArgs?: LaunchArgs;
@@ -143,6 +144,7 @@ export interface CompatLaunchOptions {
 const KNOWN_LAUNCH_OPTIONS = new Set([
   'newInstance',
   'delete',
+  'resetAppState',
   'permissions',
   'launchArgs',
   'languageAndLocale',
@@ -539,6 +541,9 @@ async function launchAppImpl(
     await terminateCurrentApp(current, signal);
     await current.device.uninstallApp(app.bundleId, { signal });
     await current.device.installApp(app.binaryPath, { signal });
+  } else if (options.resetAppState) {
+    await terminateCurrentApp(current, signal);
+    await current.device.resetAppState(app.bundleId, { signal });
   }
 
   if (options.permissions) {
@@ -772,6 +777,14 @@ export const device = sharedSurface('device', {
     await current.device.uninstallApp(target, { signal });
   },
 
+  /** Defaults to the selected app, as in v20. A reset of the running app terminates it first. */
+  async resetAppState(...bundleIds: string[]): Promise<void> {
+    const { state: current, app } = requireSelectedApp('device.resetAppState');
+    const targets = bundleIds.length > 0 ? bundleIds : [app.bundleId];
+    if (targets.includes(app.bundleId)) await terminateCurrentApp(current);
+    for (const bundleId of targets) await current.device.resetAppState(bundleId);
+  },
+
   /**
    * v20 signature: an options bag.
    * @issue DTX-4024: delivers the URL over the app channel when a live handle exists
@@ -852,9 +865,6 @@ export const device = sharedSurface('device', {
   // ── Typed refusals: v20 verbs whose mechanism has not landed ────────────
   // (each names itself so a red parity run states its reason)
 
-  resetAppState(): Promise<never> {
-    return Promise.reject(notImplemented('device.resetAppState'));
-  },
   takeScreenshot(): Promise<never> {
     return Promise.reject(notImplemented('device.takeScreenshot'));
   },

@@ -72,6 +72,7 @@ function fakeOps(overrides: FakeOverrides = {}): FakeOpsResult {
     terminate: record('terminate'),
     install: record('install'),
     uninstall: record('uninstall'),
+    resetAppState: record('resetAppState'),
     openUrl: record('openUrl'),
     setLocation: record('setLocation'),
     setHardwareKeyboard: record('setHardwareKeyboard'),
@@ -281,6 +282,7 @@ describe('IosSimulatorDriver device lifecycle and verbs', () => {
     await driver.terminate({ udid: 'u', bundleId: 'b' });
     await driver.install({ udid: 'u', appPath: '/tmp/app' });
     await driver.uninstall({ udid: 'u', bundleId: 'b' });
+    await driver.resetAppState({ udid: 'u', bundleId: 'b' });
     await driver.openUrl({ udid: 'u', url: 'x://y' });
     await driver.setLocation({ udid: 'u', lat: 1, lon: 2 });
     await driver.setHardwareKeyboard({ udid: 'u', connected: true });
@@ -293,7 +295,7 @@ describe('IosSimulatorDriver device lifecycle and verbs', () => {
     await driver.sendToHome({ udid: 'u' });
     await driver.setPermissions({ udid: 'u', bundleId: 'b', permissions: { camera: 'YES' } });
     for (const verb of [
-      'resume', 'terminate', 'install', 'uninstall', 'openUrl', 'setLocation', 'setHardwareKeyboard', 'setStatusBar',
+      'resume', 'terminate', 'install', 'uninstall', 'resetAppState', 'openUrl', 'setLocation', 'setHardwareKeyboard', 'setStatusBar',
       'resetStatusBar', 'setBiometricEnrollment', 'matchBiometric', 'clearKeychain', 'erase',
       'sendToHome', 'setPermissions',
     ]) {

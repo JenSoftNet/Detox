@@ -125,7 +125,8 @@ export function describeRpc(method: string, params: unknown): string {
     }
     case 'launchApp':
     case 'terminateApp':
-    case 'uninstallApp': {
+    case 'uninstallApp':
+    case 'resetAppState': {
       const appId = str(p?.appId);
       return appId !== undefined ? `${method} ${appId}` : method;
     }
