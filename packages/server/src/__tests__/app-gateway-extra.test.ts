@@ -1,12 +1,14 @@
 /**
  * The per-device gateway (spec 015), the corners the server-level suite does
  * not reach directly: the `attach` waiter's abort and close paths, the
- * preferred-port fallback, `allLive`, and the login-hook seam.
+ * preferred-port fallback, `allLive`, the login-hook seam, and the device
+ * id in the listener's address.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { DetoxErrorCode } from '@detox-remote/core';
 
 import { AppGateway } from '../AppGateway';
+import { serverRankTrace } from '../request-scope';
 
 interface InboundFrame {
   type: string;
@@ -99,5 +101,75 @@ describe('AppGateway onLogin hook', () => {
     const session = await gateway.waitForReady('com.hooked');
     expect(session.sessionId).toBe('com.hooked');
     expect(seen).toEqual(['com.hooked']);
+  });
+});
+
+describe('AppGateway address names its device', () => {
+  const closed = (ws: WebSocket): Promise<number> =>
+    new Promise((resolve) => ws.addEventListener('close', (event) => resolve(event.code)));
+  const bareUrl = (gateway: AppGateway): string => `ws://127.0.0.1:${String(portOf(gateway.url))}`;
+
+  it('ends its URL with the device id, and has no path without one', async () => {
+    const named = await AppGateway.listen({ deviceId: 'AB-12' });
+    const unnamed = await AppGateway.listen();
+    gateways.push(named, unnamed);
+    expect(named.url).toBe(`${bareUrl(named)}/AB-12`);
+    expect(unnamed.url).toBe(bareUrl(unnamed));
+  });
+
+  it('closes a socket that dialed the address of another device and files no session for it', async () => {
+    const gateway = await AppGateway.listen({ deviceId: 'device-b' });
+    gateways.push(gateway);
+    const other = dial(`${bareUrl(gateway)}/device-a`, 'com.x');
+    expect(await closed(other)).toBe(1008);
+    expect(gateway.allLive()).toEqual([]);
+    // An app that dialed the device's own URL attaches.
+    dial(gateway.url, 'com.x');
+    expect((await gateway.waitForReady('com.x')).deviceId).toBe('device-b');
+  });
+
+  it('logs one line for each other device path it closes', async () => {
+    const lines = vi.spyOn(serverRankTrace, 'line').mockImplementation(() => undefined);
+    try {
+      const gateway = await AppGateway.listen({ deviceId: 'device-b' });
+      gateways.push(gateway);
+      for (const path of ['/device-a', '/device-a', '/device-c']) {
+        await closed(dial(`${bareUrl(gateway)}${path}`, 'com.x'));
+      }
+      const messages = lines.mock.calls.map(([, message]) => message);
+      expect(messages.filter((message) => message.includes('"/device-a"'))).toHaveLength(1);
+      expect(messages.filter((message) => message.includes('"/device-c"'))).toHaveLength(1);
+    } finally {
+      lines.mockRestore();
+    }
+  });
+
+  it('accepts a login from the bare address while no launch waits', async () => {
+    const gateway = await AppGateway.listen({ deviceId: 'device-b' });
+    gateways.push(gateway);
+    dial(`${bareUrl(gateway)}/?from=xcode`, 'com.outside');
+    expect((await gateway.waitForReady('com.outside')).isReady).toBe(true);
+  });
+
+  it('keeps a launch’s claim for the app that dialed the full URL', async () => {
+    const gateway = await AppGateway.listen({ deviceId: 'device-b' });
+    gateways.push(gateway);
+    const pending = gateway.expectLogin('com.x');
+    const outside = dial(bareUrl(gateway), 'com.x');
+    expect(await closed(outside)).toBe(1008);
+    expect(gateway.live('com.x')).toBeUndefined();
+
+    dial(gateway.url, 'com.x');
+    const session = await pending.session;
+    await session.ready;
+    expect(gateway.live('com.x')).toBe(session);
+  });
+
+  it('gives a listener without a device id the claim rule of its only address', async () => {
+    const gateway = await AppGateway.listen();
+    gateways.push(gateway);
+    const pending = gateway.expectLogin('com.x');
+    dial(`${gateway.url}/any-path`, 'com.x');
+    expect((await pending.session).sessionId).toBe('com.x');
   });
 });
