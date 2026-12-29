@@ -324,6 +324,7 @@ jobs:
       # Both nodes in parallel; the step fails when either node does not run this tarball.
       - name: Deploy the tarball to the farm
         id: deploy
+        timeout-minutes: 75
         run: scripts/farm/deploy.sh install farm/*.tgz
         env:
           FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
@@ -376,6 +377,7 @@ jobs:
       - name: Verify that the farm still runs the tarball
         id: verify
         if: always() && steps.deploy.outcome == 'success'
+        timeout-minutes: 5
         run: scripts/farm/deploy.sh verify farm/*.tgz
         env:
           FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
@@ -412,6 +414,7 @@ jobs:
       # This step runs inside the farm's concurrency slot, so it never restarts a node under another run.
       - name: Return the farm to the newest release
         if: always() && steps.deploy.outcome != 'skipped'
+        timeout-minutes: 75
         run: |
           version=$(scripts/farm/pack-release.sh farm-release)
           echo "Newest release: $version"
