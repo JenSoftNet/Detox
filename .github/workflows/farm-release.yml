@@ -5,7 +5,7 @@ name: Farm release update
 # The Release workflow calls this workflow with the version; a manual run takes it as an input.
 # The deploy job uses the concurrency group of the farm e2e job: while a pull
 # request runs on the farm, GitHub holds this job and starts it when the farm
-# is free. A deploy drains a node, so it never runs beside a suite.
+# is free. A deploy restarts the node servers, so it never runs beside a suite.
 on:
   workflow_call:
     inputs:
@@ -75,8 +75,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      FARM_M1MAX_URL: http://100.103.34.36:8765
-      FARM_M1PRO_URL: http://100.77.149.103:8765
+      FARM_NODES: m1max=agent@100.103.34.36 m1pro=agent@100.77.149.103
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
       - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
@@ -98,36 +97,12 @@ jobs:
           oauth-client-id: ${{ vars.TS_OIDC_CLIENT_ID }}
           audience: ${{ vars.TS_OIDC_AUDIENCE }}
           tags: tag:ci
-      # Both nodes in parallel; the step fails when either deploy fails.
+      # Both nodes in parallel; the step fails when either node does not run this tarball.
       - name: Deploy the tarball to the farm
         run: |
-          set -o pipefail
-          deploy() { FARM_URL=$2 DETOX_SERVER_TOKEN=$3 scripts/farm/deploy.sh farm/*.tgz 2>&1 | sed -u "s/^/[$1] /"; }
-          # What the node reports now: the sha256 of the tarball it runs.
-          reported() { curl -fsS --max-time 10 -H "Authorization: Bearer $2" "$1/v1/farm/status" | jq -r .version; }
-          deploy m1max "$FARM_M1MAX_URL" "$M1MAX_TOKEN" & m1max=$!
-          deploy m1pro "$FARM_M1PRO_URL" "$M1PRO_TOKEN" & m1pro=$!
-          rc=0
-          r_m1max=updated; r_m1pro=updated
-          wait "$m1max" || { r_m1max=failed; rc=1; }
-          wait "$m1pro" || { r_m1pro=failed; rc=1; }
-          want=$(sha256sum farm/*.tgz | cut -d' ' -f1)
-          v_m1max=$(reported "$FARM_M1MAX_URL" "$M1MAX_TOKEN" || echo unreachable)
-          v_m1pro=$(reported "$FARM_M1PRO_URL" "$M1PRO_TOKEN" || echo unreachable)
-          echo "[m1max] reports $v_m1max"
-          echo "[m1pro] reports $v_m1pro"
-          {
-            echo "### Detox $VERSION on the farm"
-            echo
-            echo "Tarball sha256: \`$want\`"
-            echo
-            echo "| Node | Result | Reports |"
-            echo "| --- | --- | --- |"
-            echo "| m1max | $r_m1max | \`$v_m1max\` |"
-            echo "| m1pro | $r_m1pro | \`$v_m1pro\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit "$rc"
+          echo "Detox $VERSION"
+          scripts/farm/deploy.sh install farm/*.tgz
         env:
           VERSION: ${{ needs.resolve.outputs.version }}
-          M1MAX_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
-          M1PRO_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN_M1PRO }}
+          FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
+          FARM_KNOWN_HOSTS: ${{ vars.FARM_KNOWN_HOSTS }}
