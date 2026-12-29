@@ -2,8 +2,8 @@ name: Farm e2e (iOS)
 
 # Each job builds what its platform can; `pack` assembles the one tarball;
 # `farm-e2e` deploys that tarball to both farm nodes (m1max, m1pro) and runs
-# the suite over the tailnet through the farm's relay, which hands each jest
-# worker a simulator on either node. See scripts/farm/deploy.sh and
+# the suite over the tailnet through the Detox server on m1max, which hands each
+# jest worker a simulator of its own Mac or of m1pro. See scripts/farm/deploy.sh and
 # scripts/farm/node-install.sh for the deploy contract.
 
 # A pull request runs once (pull_request); a push runs only on master, so the
@@ -281,10 +281,12 @@ jobs:
       id-token: write
     env:
       FARM_NODES: m1max=agent@100.103.34.36 m1pro=agent@100.77.149.103
-      # The relay in front of both nodes. Deploys go to each node over ssh.
-      FARM_RELAY: ws://100.100.60.121:8767
-      # Simulators behind the relay: 4 on m1max, 3 on m1pro. One jest worker per simulator.
+      # The server the suite connects to; m1pro is in its server.nodes. Deploys go to each node over ssh.
+      FARM_SERVER: ws://100.103.34.36:8765
+      # Simulators behind that server: 4 on m1max, 3 on m1pro. One jest worker per simulator.
       FARM_SLOTS: 7
+      # The m1max share of them.
+      FARM_LOCAL_SLOTS: 4
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
       - uses: actions/setup-node@65d868f8d4d85d7d4abb7de0875cde3fcc8798f5
@@ -324,11 +326,16 @@ jobs:
       # Both nodes in parallel; the step fails when either node does not run this tarball.
       - name: Deploy the tarball to the farm
         id: deploy
-        timeout-minutes: 75
+        timeout-minutes: 10
         run: scripts/farm/deploy.sh install farm/*.tgz
         env:
           FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
           FARM_KNOWN_HOSTS: ${{ vars.FARM_KNOWN_HOSTS }}
+      - name: Check that the server reaches both Macs
+        timeout-minutes: 5
+        run: scripts/farm/check-nodes.js local m1pro
+        env:
+          FARM_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
       # A re-run of this job (attempt 2 and later) runs only the test files
       # that did not pass in the previous attempt of the same run.
       - name: Restore the files to re-run
@@ -369,8 +376,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           SUITE: ${{ needs.triage.outputs.suite }}
           E2E_TESTS: ${{ inputs.e2e_tests }}
-          DETOX_CLIENT_SERVER: ${{ env.FARM_RELAY }}
-          DETOX_CLIENT_TOKEN: ${{ secrets.DETOX_RELAY_TOKEN }}
+          DETOX_CLIENT_SERVER: ${{ env.FARM_SERVER }}
+          DETOX_CLIENT_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
           # A worker whose simulator is not free yet waits for one instead of failing.
           DETOX_CLIENT_ALLOCATION_TIMEOUT: 900000
       # A node can return to its previous build while the suite runs.
@@ -378,8 +385,11 @@ jobs:
         id: verify
         if: always() && steps.deploy.outcome == 'success'
         timeout-minutes: 5
-        run: scripts/farm/deploy.sh verify farm/*.tgz
+        run: |
+          scripts/farm/deploy.sh verify farm/*.tgz
+          scripts/farm/check-nodes.js local m1pro
         env:
+          FARM_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
           FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
           FARM_KNOWN_HOSTS: ${{ vars.FARM_KNOWN_HOSTS }}
       - name: Save the jest test durations
@@ -414,7 +424,7 @@ jobs:
       # This step runs inside the farm's concurrency slot, so it never restarts a node under another run.
       - name: Return the farm to the newest release
         if: always() && steps.deploy.outcome != 'skipped'
-        timeout-minutes: 75
+        timeout-minutes: 10
         run: |
           version=$(scripts/farm/pack-release.sh farm-release)
           echo "Newest release: $version"

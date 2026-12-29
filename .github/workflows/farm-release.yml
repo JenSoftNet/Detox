@@ -70,7 +70,7 @@ jobs:
     concurrency:
       group: m1max-farm
       cancel-in-progress: false
-    timeout-minutes: 90
+    timeout-minutes: 45
     permissions:
       contents: read
       id-token: write
@@ -99,7 +99,7 @@ jobs:
           tags: tag:ci
       # Both nodes in parallel; the step fails when either node does not run this tarball.
       - name: Deploy the tarball to the farm
-        timeout-minutes: 75
+        timeout-minutes: 10
         run: |
           echo "Detox $VERSION"
           scripts/farm/deploy.sh install farm/*.tgz

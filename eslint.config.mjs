@@ -58,7 +58,7 @@ export default tseslint.config(
             '*.js',
             'scripts/*.js',
             'scripts/*.mjs',
-            'scripts/lib/*.js',
+            'scripts/lib/*.js', 'scripts/farm/*.js',
             // Spec-009's probe runner: a plain-node script the accept
             // fixtures configure as their test runner ($0), editable like
             // every specs/helpers file.
