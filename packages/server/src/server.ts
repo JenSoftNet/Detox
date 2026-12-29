@@ -15,7 +15,7 @@ import { deviceOwnership as builtinOwnership, type DeviceOwnershipMode } from '.
 import { DetoxServerPeer } from './DetoxServerPeer';
 import { DetoxServerImpl } from './DetoxServerImpl';
 import { createWebSocketChannel } from '@detox-remote/core';
-import { assertUsableToken, isAuthorized, type AuthConfig } from './auth';
+import { assertUsableToken, isAuthorized, webPageRefusal, type AuthConfig } from './auth';
 import { startKeepalive, DEFAULT_KEEPALIVE, type KeepaliveConfig } from './keepalive';
 import { BlobStore, type BlobStoreOptions } from './BlobStore';
 import { handleBlobLaneRequest, isBlobLaneRequest, refuse } from './blob-http';
@@ -87,6 +87,8 @@ export interface ServerDeps {
    * seam — production always uses the fixed per-user location.
    */
   blobs?: BlobStoreOptions;
+  /** An already open store, used instead of opening `blobs`: a server with `server.nodes` shares one store with its relay half. */
+  blobStore?: BlobStore;
   /**
    * Hidden local-helper admin surface (spec 011).
    * @issue DTX-6212: this token is separate from tester-facing WebSocket
@@ -132,6 +134,7 @@ export async function createDetoxRemoteServer({
   firstBootTimeoutMs,
   deviceOwnership = 'all',
   blobs,
+  blobStore: sharedBlobStore,
   localHelper,
   logs,
   logLevel,
@@ -146,7 +149,7 @@ export async function createDetoxRemoteServer({
   // The blob store opens before anything binds too: an unusable root (no
   // permissions, a file where the directory should be) must fail startup
   // loudly, not the first install. Opening also runs the one startup sweep.
-  const blobStore = await BlobStore.open(blobs);
+  const blobStore = sharedBlobStore ?? (await BlobStore.open(blobs));
 
   // The log root likewise: the lock is taken (or refused typed — one server
   // per root), the previous life's files are trimmed and closed, the index
@@ -189,6 +192,10 @@ export async function createDetoxRemoteServer({
   const recorders = new Set<ConnectionRecorder>();
   const closeFromAdmin: LocalHelperCloseCell = {};
   const httpServer = createHttpServer({ requestTimeout: 0 }, (req, res) => {
+    if (webPageRefusal(req, auth) !== undefined) {
+      refuse(req, res, 403);
+      return;
+    }
     if (localHelper !== undefined && isLocalHelperAdminRequest(req)) {
       if (!hasLocalHelperToken(req, localHelper.token)) {
         refuse(req, res, 401);
@@ -240,6 +247,11 @@ export async function createDetoxRemoteServer({
     // Rejected at the handshake, before a socket exists: an unauthorized client
     // gets `401 Unauthorized` instead of an open channel to the device farm.
     verifyClient: ({ req }, done) => {
+      const refusal = webPageRefusal(req, auth);
+      if (refusal !== undefined) {
+        serverLog.warn(refusal, { rejected: 'connection' });
+        return done(false, 403, 'Forbidden');
+      }
       if (isAuthorized(req, auth)) return done(true);
       serverLog.warn('rejected an unauthorized connection', { rejected: 'connection' });
       done(false, 401, 'Unauthorized');

@@ -204,7 +204,7 @@ try {
   // Debugging symbols: the bundles a user executes in
   // their own test process — the compat surface, the client, and the jest
   // runners — ship maps that carry their TypeScript inline, so no source
-  // resolution and no second download is needed. The server/relay/CLI
+  // resolution and no second download is needed. The server and CLI
   // bundles run as separate processes and deliberately ship none: their maps
   // are 4.4 MB of the 6.3 MB total.
   const installedPkg = path.join(project, 'node_modules', 'detox');
@@ -229,7 +229,7 @@ try {
   const help = run('node', [installedBin, '--help'], {
     cwd: project,
   });
-  if (!/detox test/.test(help) || !/detox relay/.test(help)) {
+  if (!/detox test/.test(help) || !/detox server/.test(help)) {
     fail('the installed bin answered --help without its verbs');
   }
 

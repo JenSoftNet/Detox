@@ -12,7 +12,6 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import type { SettingDescriptor } from '@detox-remote/core';
 import { SERVER_SETTINGS } from '@detox-remote/server';
-import { RELAY_SETTINGS } from 'detox-relay';
 
 import {
   buildRunnerEnv,
@@ -20,7 +19,6 @@ import {
   collectBuildCommands,
   readMaxWorkers,
   refuseUnknownFlags,
-  RELAY_FLAGS,
   SERVER_FLAGS,
   serverSectionToArgs,
   splitCliArgv,
@@ -83,10 +81,9 @@ describe('refuseUnknownFlags', () => {
   });
 });
 
-describe('the serving verbs accept every flag their --help prints', () => {
+describe('the serving verb accepts every flag its --help prints', () => {
   it.each([
     ['server', SERVER_SETTINGS, SERVER_FLAGS],
-    ['relay', RELAY_SETTINGS, RELAY_FLAGS],
   ] as const)('detox %s', (verb, settings, known) => {
     const declared = settings.flatMap((d: SettingDescriptor) => (d.flag === undefined ? [] : [d.flag]));
     expect(declared).toContain('--log-level');
@@ -216,7 +213,7 @@ describe('serverSectionToArgs', () => {
     // maxPool, keepaliveWindow, blobBudget — with --token appended last
     // (it is forwarded by hand: its config shape is the nested `auth.token`,
     // not a `section.token` the generic forwarder could find on its own).
-    expect(serverSectionToArgs(SECTION, [], 'server')).toEqual([
+    expect(serverSectionToArgs(SECTION, [])).toEqual([
       '--host', '0.0.0.0',
       '--port', '8099',
       '--max-pool', '4',
@@ -226,26 +223,12 @@ describe('serverSectionToArgs', () => {
     ]);
   });
 
-  /**
-   * @issue DTX-5013
-   * A relay has no device-pool concept at all: `serverSectionToArgs`
-   * never emits `--max-pool` for the relay verb, even when the config
-   * section carries a `maxPool` value.
-   */
-  it('the relay verb never receives --max-pool — a relay has no pool concept', () => {
-    const merged = serverSectionToArgs(SECTION, [], 'relay');
-    expect(merged).not.toContain('--max-pool');
-    // Everything else still appends.
-    expect(merged).toContain('--host');
-    expect(merged).toContain('--token');
-  });
-
   it('skips values the section does not carry', () => {
-    expect(serverSectionToArgs({ port: 9000 }, [], 'server')).toEqual(['--port', '9000']);
+    expect(serverSectionToArgs({ port: 9000 }, [])).toEqual(['--port', '9000']);
   });
 
   it("the user's own flag wins — the section's value is not appended behind it", () => {
-    const merged = serverSectionToArgs(SECTION, ['--port', '7777'], 'server');
+    const merged = serverSectionToArgs(SECTION, ['--port', '7777']);
     expect(merged.slice(0, 2)).toEqual(['--port', '7777']);
     expect(merged.filter((token) => token === '--port')).toHaveLength(1);
     expect(merged).not.toContain('8099');
@@ -255,13 +238,13 @@ describe('serverSectionToArgs', () => {
 
   it('no section returns the user argv untouched (a copy)', () => {
     const user = ['--port', '1'];
-    const merged = serverSectionToArgs(undefined, user, 'server');
+    const merged = serverSectionToArgs(undefined, user);
     expect(merged).toEqual(user);
     expect(merged).not.toBe(user);
   });
 
   it('an env mirror suppresses the config value — flag > env > config', () => {
-    const merged = serverSectionToArgs(SECTION, [], 'server', {
+    const merged = serverSectionToArgs(SECTION, [], {
       DETOX_SERVER_TOKEN: 'ci-secret',
       DETOX_SERVER_PORT: '9999',
     });
@@ -275,15 +258,8 @@ describe('serverSectionToArgs', () => {
   });
 
   it('a DECLARED-but-empty env token still suppresses the config token — the loud refusal must fire', () => {
-    const merged = serverSectionToArgs(SECTION, [], 'server', { DETOX_SERVER_TOKEN: '' });
+    const merged = serverSectionToArgs(SECTION, [], { DETOX_SERVER_TOKEN: '' });
     expect(merged).not.toContain('--token');
-  });
-
-  it('the relay verb reads ITS OWN mirrors — DETOX_SERVER_TOKEN is not the relay token', () => {
-    const viaServerVar = serverSectionToArgs(SECTION, [], 'relay', { DETOX_SERVER_TOKEN: 'x' });
-    expect(viaServerVar).toContain('--token');
-    const viaRelayVar = serverSectionToArgs(SECTION, [], 'relay', { DETOX_RELAY_TOKEN: 'x' });
-    expect(viaRelayVar).not.toContain('--token');
   });
 });
 

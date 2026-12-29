@@ -44,7 +44,7 @@ See [Connecting to a Remote Detox Server](remote-server.md).
 ### `detox server` replaces `detox run-server`
 
 [`detox server`](../cli/server.md) starts a Detox server. Its default port is `8080`.
-[`detox relay`](../cli/server.md#detox-relay) gives several servers one address.
+One server can hand out the simulators of [several Macs](../cli/server.md#several-macs).
 
 ### Call `device.launchApp()`
 

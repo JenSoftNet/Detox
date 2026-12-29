@@ -1,15 +1,18 @@
 /**
- * The relay's node roster — `--nodes <file>`, a JSON array of
+ * The node roster — `server.nodes` of the Detox config, an array of
  * `{ name, url, token? }` (spec 008; token optional because auth is
- * opt-in). A file, never argv: argv is readable by every local process, and
- * tokens are secrets. Auth is hop-pairwise: the relay presents each node's
+ * opt-in). Auth is hop-pairwise: the relay presents each node's
  * own token on its own upstream handshake, and a token may be absent when
  * that node runs auth-off.
  *
- * Zero nodes, an unreadable file, or a malformed entry is a startup failure
+ * Zero nodes or a malformed entry is a startup failure
  * — the error text never echoes a token value, only which entry and which
  * field is wrong.
  */
+
+import { networkInterfaces } from 'node:os';
+
+const LOOPBACK_HOSTS = ['127.0.0.1', '::1', 'localhost'];
 
 export interface RelayNodeConfig {
   /** Operator-chosen name; appears in logs and `details.nodes[].node`. */
@@ -20,13 +23,15 @@ export interface RelayNodeConfig {
   readonly token?: string;
 }
 
+/** A roster the operator has to correct: the CLI prints its message without a stack. */
+export class NodesConfigError extends Error {}
+
 function fail(reason: string): never {
-  throw new Error(`invalid --nodes config: ${reason}`);
+  throw new NodesConfigError(`invalid server.nodes: ${reason}`);
 }
 
 /**
- * Parses and validates the nodes file's text. Pure — the CLI reads the file,
- * so units can cover every refusal without a filesystem.
+ * Parses and validates the roster's text.
  */
 export function parseNodesConfig(text: string): RelayNodeConfig[] {
   let parsed: unknown;
@@ -97,4 +102,11 @@ export function findSelfDialNode(
     const port = url.port === '' ? (url.protocol === 'wss:' ? 443 : 80) : Number(url.port);
     return port === boundPort && selfHosts.has(url.hostname.toLowerCase());
   });
+}
+
+/** Every spelling a listener bound to `host` answers on — the input of {@link findSelfDialNode}. */
+export function selfHostsOf(host: string): ReadonlySet<string> {
+  if (host !== '0.0.0.0' && host !== '::') return new Set([...LOOPBACK_HOSTS, host.toLowerCase()]);
+  const interfaces = Object.values(networkInterfaces()).flatMap((list) => list ?? []);
+  return new Set([...LOOPBACK_HOSTS, ...interfaces.map((iface) => iface.address.toLowerCase())]);
 }

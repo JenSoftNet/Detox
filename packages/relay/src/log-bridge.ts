@@ -46,7 +46,10 @@ export interface FollowNodeLogOptions {
   onLine: (line: LogLine) => void;
   /** The node is gone — the caller says so however it needs to (spec 008: one `warn` line on the relay's own `conn`). */
   onNodeGone: (nodeName: string) => void;
-  /** Relay-process-lifetime signal — a hard stop, never fired by a client session ending on its own. */
+  /**
+   * Stops the follow: the dial in flight is aborted and no other starts. A
+   * session aborts it when the drain time after its client is gone ends.
+   */
   signal?: AbortSignal;
 }
 
@@ -77,8 +80,8 @@ function parseForeignLine(text: string): LogLine | undefined {
 
 /**
  * Runs one node connection's follow to completion. Resolves once there is
- * nothing more to follow: either the node's own stream ended naturally, or
- * the node is gone and one `warn` line has said so.
+ * nothing more to follow: the node's own stream ended naturally, the node is
+ * gone and one `warn` line has said so, or `signal` aborted.
  */
 export async function followNodeLog({
   dialer,

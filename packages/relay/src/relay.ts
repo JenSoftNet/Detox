@@ -32,6 +32,7 @@ import {
   handleBlobLaneRequest,
   handleConnectionLogRequest,
   isAuthorized,
+  webPageRefusal,
   isBlobLaneRequest,
   isConnectionLogRequest,
   refuse,
@@ -49,7 +50,7 @@ import { RELAY_LOG_PREFIX, relayError, relayLog } from './log';
 import type { RelayNodeConfig } from './nodes';
 import { RelayConnectionLog } from './relay-log';
 import { RelaySession, type SessionNode } from './session';
-import { dialNodeChannel } from './upstream';
+import { dialNodeChannel, RELAY_HEADER } from './upstream';
 
 export interface RelayDeps {
   port: number;
@@ -59,19 +60,24 @@ export interface RelayDeps {
   auth?: AuthConfig;
   keepalive?: KeepaliveConfig;
   nodes: readonly RelayNodeConfig[];
-  /** The relay's own store (`--blob-budget`; `DETOX_RELAY_BLOB_ROOT` test seam). */
+  /** This machine's own server: asked first, and the only one offered to a client that is itself a relay. */
+  localNode?: RelayNodeConfig;
+  /** The relay's own store. */
   blobs?: BlobStoreOptions;
+  /** An already open store, used instead of opening `blobs`: a server with `server.nodes` shares one store with its relay half. */
+  blobStore?: BlobStore;
   /**
    * The relay's own connection log (spec 008): one JSONL per
-   * client session, every node's own log crossing the hop live. `root` is
-   * the `DETOX_RELAY_LOG_ROOT` @internal test seam — production uses
-   * {@link DEFAULT_RELAY_LOG_ROOT}; `retentionMs` is `--log-retention`
+   * client session, every node's own log crossing the hop live. `root`
+   * defaults to {@link DEFAULT_RELAY_LOG_ROOT}; `retentionMs` is `--log-retention`
    * (default {@link DEFAULT_RELAY_LOG_RETENTION_MS}), `budgetBytes` is
    * `--log-budget`.
    */
   logs?: LogStoreOptions;
   /** `--log-level`: the stdout threshold for the relay's own rare server-rank log lines. */
   logLevel?: LogLevel;
+  /** How long a node's log may still arrive after its client is gone. Default: 60 s. */
+  logDrainMs?: number;
 }
 
 export interface DetoxRelay {
@@ -86,8 +92,7 @@ export const DEFAULT_HOST = '127.0.0.1';
  * The relay's own fixed store location, not the server's `detox-server/blobs`:
  * a relay and a node on one Mac each keep an in-memory index, budget, and
  * pin count, and two processes sharing one directory would cross-evict each
- * other's entries. `DETOX_RELAY_BLOB_ROOT` stays the test seam, same convention as
- * the server's.
+ * other's entries.
  */
 const RELAY_BLOB_ROOT = path.join(homedir(), 'Library', 'Caches', 'detox-relay', 'blobs');
 
@@ -111,24 +116,29 @@ export async function createDetoxRelay({
   auth,
   keepalive = DEFAULT_KEEPALIVE,
   nodes,
+  localNode,
   blobs,
+  blobStore: sharedBlobStore,
   logs,
   logLevel,
+  logDrainMs,
 }: RelayDeps): Promise<DetoxRelay> {
   // A relay that cannot turn anyone away must not reach the point of
   // listening — a relay over nothing is a misconfiguration, not a fleet.
   assertUsableToken(auth);
   if (nodes.length === 0) {
-    throw new Error('Refusing to start: the relay has zero nodes configured (--nodes)');
+    throw new Error('Refusing to start: the relay has zero nodes configured (server.nodes)');
   }
 
   // The relay's own store, opened before anything binds (an unusable root
   // fails startup loudly, not the first install), talking in its own voice.
-  const blobStore = await BlobStore.open({
-    root: blobs?.root ?? RELAY_BLOB_ROOT,
-    budgetBytes: blobs?.budgetBytes,
-    logPrefix: RELAY_LOG_PREFIX,
-  });
+  const blobStore =
+    sharedBlobStore ??
+    (await BlobStore.open({
+      root: blobs?.root ?? RELAY_BLOB_ROOT,
+      budgetBytes: blobs?.budgetBytes,
+      logPrefix: RELAY_LOG_PREFIX,
+    }));
 
   // The log root likewise (spec 008): the lock is taken (or refused typed —
   // one relay per root), the previous life's files are trimmed and closed,
@@ -147,7 +157,7 @@ export async function createDetoxRelay({
   });
 
   // @issue DTX-7033: each node dials with its own token — the client's header is never read here.
-  const sessionNodes: SessionNode[] = nodes.map((node) => {
+  const toSessionNode = (node: RelayNodeConfig): SessionNode => {
     const lane = new BlobLaneClient({
       url: node.url,
       ...(node.token !== undefined
@@ -163,7 +173,9 @@ export async function createDetoxRelay({
       // connection.
       createLogDialer: (nodeRunId) => createNodeLogDialer(node.url, node.token, nodeRunId),
     };
-  });
+  };
+  const ownNodes = localNode === undefined ? [] : [toSessionNode(localNode)];
+  const allNodes = [...ownNodes, ...nodes.map(toSessionNode)];
 
   // Same port carries plain HTTP for the relay's blob lane and nothing
   // else — everything else answers 404.
@@ -171,6 +183,10 @@ export async function createDetoxRelay({
   // 300 s total cap is a patience limit on healthy uploads, not a wedge
   // detector; a slow PUT's death is observable through its socket.
   const httpServer = createHttpServer({ requestTimeout: 0 }, (req, res) => {
+    if (webPageRefusal(req, auth) !== undefined) {
+      refuse(req, res, 403);
+      return;
+    }
     if (isBlobLaneRequest(req)) {
       void handleBlobLaneRequest(req, res, { store: blobStore, auth });
       return;
@@ -188,6 +204,11 @@ export async function createDetoxRelay({
     // 401 at the handshake, before a socket exists — the client hop
     // rejects exactly as the server does.
     verifyClient: ({ req }, done) => {
+      const refusal = webPageRefusal(req, auth);
+      if (refusal !== undefined) {
+        relayError(refusal);
+        return done(false, 403, 'Forbidden');
+      }
       if (isAuthorized(req, auth)) return done(true);
       relayError('rejected an unauthorized connection');
       done(false, 401, 'Unauthorized');
@@ -232,7 +253,8 @@ export async function createDetoxRelay({
       method: SERVER_INFO_METHOD,
       params: { protocol: PROTOCOL_VERSION, server: relayPackage.version, log: { runId } },
     });
-    const session = new RelaySession({ client: channel, nodes: sessionNodes, relayLog: connectionLog });
+    const nodesForClient = req.headers[RELAY_HEADER] === undefined ? allNodes : ownNodes;
+    const session = new RelaySession({ client: channel, nodes: nodesForClient, relayLog: connectionLog, logDrainMs });
     sessions.add(session);
     // @issue DTX-7037: any client close ends the session, closing every upstream socket of it at once.
     channel.onClose(() => {
@@ -270,10 +292,9 @@ export async function createDetoxRelay({
         // Snapshotted before teardown starts (the server's own precedent):
         // these are the connections open at shutdown, whose `conn` end must
         // be on disk before the log root is released. Closing every
-        // upstream socket below (via session.close()) is what lets each
-        // node finish its own log gracefully and each follow end naturally
-        // — a wedged node keeps this waiting, accepted, the spawner's
-        // SIGKILL is the backstop, same as the server.
+        // upstream socket below (via session.close()) lets each node finish
+        // its own log, which ends its follow. A follow still open after
+        // `logDrainMs` is stopped, with one warn line naming the node.
         const openAtShutdown = [...relayLogs];
         stopKeepalive();
         // Sessions close first so every upstream socket dies with the relay

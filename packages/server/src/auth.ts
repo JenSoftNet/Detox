@@ -54,6 +54,24 @@ export function assertUsableToken(config: AuthConfig | undefined): void {
   }
 }
 
+const LOOPBACK_HOST_HEADER = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+
+/**
+ * Why a request is refused as coming from a web page, or `undefined`. Browsers
+ * add `Origin` and a page cannot remove it, Detox clients never send it. A page
+ * whose own name resolves to this machine sends no `Origin` with a GET, so with
+ * auth off the `Host` must be a loopback name.
+ */
+export function webPageRefusal(req: IncomingMessage, config: AuthConfig | undefined): string | undefined {
+  if (req.headers.origin !== undefined) return 'rejected a connection from a web page';
+  const host = req.headers.host ?? '';
+  if (config !== undefined || LOOPBACK_HOST_HEADER.test(host)) return undefined;
+  return (
+    `rejected a connection addressed to Host ${JSON.stringify(host)}: without a token only ` +
+    'localhost, 127.0.0.1 and [::1] are accepted — set DETOX_SERVER_TOKEN to use another name'
+  );
+}
+
 /** Short enough to admit a hand-typed token, long enough to exclude '' and '1'. */
 const MIN_TOKEN_LENGTH = 8;
 

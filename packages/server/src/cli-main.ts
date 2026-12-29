@@ -3,6 +3,7 @@ import { networkInterfaces } from 'node:os';
 import {
   createDetoxRemoteServer,
   DEFAULT_HOST,
+  type DetoxRemoteServer,
   type ServerDeps,
 } from './server';
 import { KEEPALIVE_OFF, type KeepaliveConfig } from './keepalive';
@@ -29,6 +30,8 @@ const SERVER_VERSION = (serverPackage as ServerPackageJson).version;
 export interface ServerCliInput {
   argv: readonly string[];
   env: Readonly<Record<string, string | undefined>>;
+  /** Starts the server from the resolved options. `detox server` passes its own when the config has `server.nodes`. */
+  createServer?: (deps: ServerDeps) => Promise<DetoxRemoteServer>;
 }
 
 const HELP = `
@@ -43,6 +46,9 @@ ${helpLines(SERVER_SETTINGS)}
   --help, -h          Show this help
 
 Notes:
+  server.nodes in the Detox config: other Detox Servers, [{ name, url, token? }].
+    This server then hands out its own simulators first, then theirs.
+    With --max-pool 0 it hands out theirs only.
   --blob-budget: the store lives at ~/Library/Caches/detox-server/blobs and
     survives restarts; the location is not configurable.
   --first-boot-timeout: on a first boot CoreSimulator migrates the device's
@@ -57,9 +63,9 @@ Notes:
   --child-output-budget: a failed child's output is always kept, every
     child's at --log-level debug.
 
-Authentication (opt-in, OFF by default):
-  With no token configured the door is open — fine on the default loopback
-  bind. Configure a token and clients must send
+Authentication (OFF by default, required for any --host except loopback):
+  With no token the server accepts every local client, and refuses to start
+  on an address that the network can reach. Configure a token and clients must send
   "Authorization: Bearer <token>". Prefer DETOX_SERVER_TOKEN over --token —
   a command line is visible to every process on the machine (\`ps\`).
 `;
@@ -102,7 +108,11 @@ function reachableAddress(fallback: string): string {
   return (ipv4 ?? external[0])?.address ?? fallback;
 }
 
-export async function runServerCli({ argv, env }: ServerCliInput): Promise<void> {
+export async function runServerCli({
+  argv,
+  env,
+  createServer = createDetoxRemoteServer,
+}: ServerCliInput): Promise<void> {
   if (argv.includes('--help') || argv.includes('-h')) {
     process.stdout.write(`${HELP}\n`);
     process.exit(0);
@@ -157,8 +167,8 @@ export async function runServerCli({ argv, env }: ServerCliInput): Promise<void>
         };
 
   // Auth is opt-in and off by default: a token configures the bearer check,
-  // no token leaves the door open — the default bind is loopback, so
-  // open-by-default exposes nothing beyond this machine. A declared-but-empty
+  // no token leaves the door open — on loopback only, so open-by-default
+  // exposes nothing beyond this machine. A declared-but-empty
   // token already refused, loudly, inside `resolveSection` (the settings
   // schema's `.min(1)`) — `DETOX_SERVER_TOKEN=` in a CI config is an unset
   // secret, and silently opening the door on it would defeat an operator who
@@ -166,9 +176,9 @@ export async function runServerCli({ argv, env }: ServerCliInput): Promise<void>
   const auth: AuthConfig | undefined =
     resolved.token === undefined ? undefined : { type: 'static-token', token: resolved.token };
   if (auth === undefined && !LOOPBACK_HOSTS.has(host)) {
-    process.stderr.write(
-      `WARNING: auth is OFF and the bind (${host}) is not loopback — anyone on the ` +
-        'network can drive this device farm. Set DETOX_SERVER_TOKEN to guard the door.\n',
+    fail(
+      `Refusing to start: ${host} accepts connections from the network, and no token is set. ` +
+        'Set DETOX_SERVER_TOKEN (at least 8 characters), or use --host 127.0.0.1.',
     );
   }
 
@@ -208,7 +218,7 @@ export async function runServerCli({ argv, env }: ServerCliInput): Promise<void>
   };
   let server;
   try {
-    server = await createDetoxRemoteServer(deps);
+    server = await createServer(deps);
   } catch (err) {
     // The typed startup refusal (one server per log root): named to the
     // human on stderr and, when a spawner listens, over IPC by code — a

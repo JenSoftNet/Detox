@@ -6,8 +6,7 @@
  * and the CLI's IPC announce.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { createServer as createHttpServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
@@ -156,10 +155,6 @@ interface HasRawSocket {
   _socket: Socket;
 }
 
-interface IpcMessageSlice {
-  type?: string;
-  url?: string;
-}
 
 function startRelay(nodes: RelayNodeConfig[], keepalive?: KeepaliveTuning): Promise<DetoxRelay> {
   return createDetoxRelay({
@@ -516,87 +511,6 @@ describe('createDetoxRelay', () => {
       await node.close();
     }
   });
-});
-
-describe('detox-relay CLI (spawned)', () => {
-  const CLI = path.resolve(process.cwd(), 'packages', 'relay', 'src', 'cli.ts');
-
-  interface CliRun {
-    exitCode: number | null;
-    stderr: string;
-    listening?: { type: string; url: string };
-  }
-
-  function runCli(args: string[], env: Record<string, string> = {}, killAfterListening = false): Promise<CliRun> {
-    return new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, ['--import', 'tsx', CLI, ...args], {
-        cwd: process.cwd(),
-        env: { ...process.env, ...env },
-        stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
-      });
-      let stderr = '';
-      let listening: CliRun['listening'];
-      child.stderr?.on('data', (chunk: Buffer) => {
-        stderr += chunk.toString();
-      });
-      child.on('message', (message) => {
-        const msg = message as IpcMessageSlice;
-        if (msg.type === 'listening' && typeof msg.url === 'string') {
-          listening = { type: msg.type, url: msg.url };
-          if (killAfterListening) child.kill('SIGKILL');
-        }
-      });
-      child.once('exit', (code) => resolve({ exitCode: code, stderr, listening }));
-      child.once('error', reject);
-      setTimeout(() => {
-        child.kill('SIGKILL');
-        reject(new Error(`CLI run timed out; stderr so far: ${stderr}`));
-      }, 30_000).unref();
-    });
-  }
-
-  it('startup failures exit non-zero: missing --nodes, zero nodes, unreadable file — tokens never echoed', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'relay-cli-test-'));
-    const empty = path.join(dir, 'empty.json');
-    writeFileSync(empty, '[]');
-    const env = { DETOX_RELAY_TOKEN: CLIENT_TOKEN };
-
-    const missing = await runCli([], env);
-    expect(missing.exitCode).toBe(1);
-    expect(missing.stderr).toMatch(/--nodes/);
-
-    const zero = await runCli(['--nodes', empty], env);
-    expect(zero.exitCode).toBe(1);
-    expect(zero.stderr).toMatch(/zero nodes/);
-
-    const unreadable = await runCli(['--nodes', path.join(dir, 'absent.json')], env);
-    expect(unreadable.exitCode).toBe(1);
-    expect(unreadable.stderr).toMatch(/Could not read/);
-
-    for (const run of [missing, zero, unreadable]) {
-      expect(run.stderr).not.toContain(CLIENT_TOKEN);
-    }
-  }, 90_000);
-
-  it('announces {type:"listening", url} over IPC once bound — nodes are dialed lazily, so none need be up', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'relay-cli-ok-'));
-    const nodesFile = path.join(dir, 'nodes.json');
-    writeFileSync(
-      nodesFile,
-      JSON.stringify([{ name: 'mac-a', url: 'ws://127.0.0.1:1', token: 'node-token' }]),
-    );
-    const run = await runCli(
-      ['--nodes', nodesFile, '--port', '0'],
-      {
-        DETOX_RELAY_TOKEN: CLIENT_TOKEN,
-        DETOX_RELAY_BLOB_ROOT: mkdtempSync(path.join(tmpdir(), 'relay-cli-blobs-')),
-        DETOX_RELAY_LOG_ROOT: mkdtempSync(path.join(tmpdir(), 'relay-cli-logs-')),
-      },
-      true,
-    );
-    expect(run.listening?.type).toBe('listening');
-    expect(run.listening?.url).toMatch(/^ws:\/\/127\.0\.0\.1:\d+$/);
-  }, 90_000);
 });
 
 describe('the version announce', () => {

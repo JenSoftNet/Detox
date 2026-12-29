@@ -36,6 +36,7 @@ export {
   assertUsableToken,
   generateToken,
   isAuthorized,
+  webPageRefusal,
   type AuthConfig,
   type StaticTokenAuth,
 } from './auth';

@@ -1,6 +1,6 @@
 /**
- * Descriptor-driven, not per-setting: this suite iterates `SERVER_SETTINGS`,
- * `RELAY_SETTINGS` and `CLIENT_SETTINGS` themselves rather than naming each
+ * Descriptor-driven, not per-setting: this suite iterates `SERVER_SETTINGS`
+ * and `CLIENT_SETTINGS` themselves rather than naming each
  * flag/env var by hand, so a new descriptor is covered the moment it is
  * declared — or the "every descriptor has a fixture" test fails, naming it.
  * Pure functions only, no process spawned.
@@ -9,17 +9,15 @@ import { describe, it, expect } from 'vitest';
 
 import { resolveSection, toChildArgs, configShape, SettingsError, type SettingDescriptor } from '@detox-remote/core';
 import { SERVER_SETTINGS } from '@detox-remote/server';
-import { RELAY_SETTINGS } from 'detox-relay';
 import { CLIENT_SETTINGS } from '../settings';
 
 const SECTIONS: Record<string, readonly SettingDescriptor[]> = {
   server: SERVER_SETTINGS,
-  relay: RELAY_SETTINGS,
   client: CLIENT_SETTINGS,
 };
 
 /**
- * One entry per distinct descriptor key across all three sections — `wire`
+ * One entry per distinct descriptor key across both sections — `wire`
  * is what a flag/env value looks like (always a string); `parsed` is what
  * `resolveSection` must produce from it. Add an entry here for a new
  * setting; the exhaustiveness test below refuses to pass without one.
