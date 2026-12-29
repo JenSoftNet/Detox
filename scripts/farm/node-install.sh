@@ -69,8 +69,30 @@ if [[ $action == verify ]]; then
   exit 0
 fi
 
-# One install at a time. A cancelled run can leave its install working here, so wait for it.
+# A launcher without a build sleeps: end the sleep, so launchd starts the launcher again.
+wake_launcher() { pkill -U "$(id -u)" -f '^sleep 3600$' 2>/dev/null || true; }
+
 lock=$F/install.lock
+tmp= aside= locked=
+cleanup() {
+  [[ -z $tmp ]] || rm -f "$tmp"
+  # A build moved aside returns when nothing took its place.
+  if [[ -n $aside && -d $aside ]]; then
+    if [[ -d builds/$sha ]]; then rm -rf "$aside"; else mv "$aside" "builds/$sha"; wake_launcher; fi
+  fi
+  [[ -z $locked ]] || rm -rf "$lock"
+}
+trap cleanup EXIT
+
+# The whole tarball arrives and is checked before this install takes the lock.
+mkdir -p "$BLOBS" builds
+tmp=$(mktemp "$BLOBS/.upload.XXXXXX")
+cat > "$tmp"
+received=$(sha_of "$tmp")
+[[ $received == "$sha" ]] || die "received sha256 $received, expected $sha"
+say "received $sha"
+
+# One install at a time. A cancelled run can leave its install working here, so wait for it.
 deadline=$(( $(date +%s) + IDLE_WAIT + START_WAIT ))
 until mkdir "$lock" 2>/dev/null; do
   holder=$(cat "$lock/pid" 2>/dev/null || true)
@@ -83,42 +105,37 @@ until mkdir "$lock" 2>/dev/null; do
   say "waiting for another install (pid $holder)"
   sleep "$POLL"
 done
+locked=1
 echo $$ > "$lock/pid"
-# A launcher without a build sleeps: end the sleep, so launchd starts the launcher again.
-wake_launcher() { pkill -U "$(id -u)" -f '^sleep 3600$' 2>/dev/null || true; }
-
-tmp= aside=
-cleanup() {
-  [[ -z $tmp ]] || rm -f "$tmp"
-  # A build moved aside returns when nothing took its place.
-  if [[ -n $aside && -d $aside ]]; then
-    if [[ -d builds/$sha ]]; then rm -rf "$aside"; else mv "$aside" "builds/$sha"; wake_launcher; fi
-  fi
-  rm -rf "$lock"
-}
-trap cleanup EXIT
-
-mkdir -p "$BLOBS" builds
-tmp=$(mktemp "$BLOBS/.upload.XXXXXX")
-cat > "$tmp"
-received=$(sha_of "$tmp")
-[[ $received == "$sha" ]] || die "received sha256 $received, expected $sha"
 mv "$tmp" "$BLOBS/$sha"
 tmp=
-say "received $sha"
 
 # Let running sessions finish.
-deadline=$(( $(date +%s) + IDLE_WAIT ))
-while :; do
-  find_server
-  [[ -n $pid ]] || break
-  body=$(runs) || break
-  active=$(node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(0)).filter((r) => !r.endedAt).length))' <<<"$body")
-  [[ $active != 0 ]] || break
-  (( $(date +%s) < deadline )) || die "$active session(s) still running after ${IDLE_WAIT}s"
-  say "waiting for $active session(s)"
-  sleep "$POLL"
-done
+wait_idle() {
+  local deadline body active
+  deadline=$(( $(date +%s) + IDLE_WAIT ))
+  while :; do
+    find_server
+    [[ -n $pid ]] || break
+    body=$(runs) || break
+    active=$(node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(0)).filter((r) => !r.endedAt).length))' <<<"$body")
+    [[ $active != 0 ]] || break
+    (( $(date +%s) < deadline )) || die "$active session(s) still running after ${IDLE_WAIT}s"
+    say "waiting for $active session(s)"
+    sleep "$POLL"
+  done
+}
+
+# Stops the server; launchd starts the launcher again, which takes `next`.
+restart_server() {
+  say "restarting the server (pid $1)"
+  rm -f crashes last_start   # this restart is not a crash
+  kill "$1" 2>/dev/null || true
+  for _ in $(seq 1 30); do kill -0 "$1" 2>/dev/null || break; sleep 1; done
+  if kill -0 "$1" 2>/dev/null; then kill -9 "$1" 2>/dev/null || true; fi
+}
+
+wait_idle
 
 # A build directory without its tarball is installed again.
 if [[ -d builds/$sha && "$(sha_of "builds/$sha/detox.tgz" 2>/dev/null || true)" != "$sha" ]]; then
@@ -128,20 +145,18 @@ if [[ -d builds/$sha && "$(sha_of "builds/$sha/detox.tgz" 2>/dev/null || true)" 
 fi
 
 printf '%s\n' "$sha" > next
-rm -f crashes last_start   # this restart is not a crash
 find_server
 old=$pid
 if [[ -n $old ]]; then
-  say "restarting the server (pid $old)"
-  kill "$old"
-  for _ in $(seq 1 30); do kill -0 "$old" 2>/dev/null || break; sleep 1; done
-  if kill -0 "$old" 2>/dev/null; then kill -9 "$old"; fi
+  restart_server "$old"
 else
+  rm -f crashes last_start
   say "no server is listening; waiting for launchd to start it"
   wake_launcher
 fi
 
 deadline=$(( $(date +%s) + START_WAIT ))
+again=
 while :; do
   check
   if [[ -z $problem && $pid != "$old" ]]; then
@@ -150,6 +165,16 @@ while :; do
     check
     [[ -z $problem && $pid == "$first" ]] && break
     problem=${problem:-the server restarted again}
+  fi
+  # The launcher takes `next` before it starts the server. A new server on another build while
+  # `next` is still there started for an earlier `next`: restart it once, so the launcher takes this one.
+  if [[ -z $again && -e next && -n $pid && $pid != "$old" && "$(readlink current || true)" != "builds/$sha" ]]; then
+    again=1
+    wait_idle
+    old=$pid
+    [[ -z $old ]] || restart_server "$old"
+    deadline=$(( $(date +%s) + START_WAIT ))
+    continue
   fi
   # `next` is gone once the launcher has taken it; another build in `current` then means it kept the old one.
   if [[ ! -e next && -n $pid && $pid != "$old" && "$(readlink current || true)" != "builds/$sha" ]]; then

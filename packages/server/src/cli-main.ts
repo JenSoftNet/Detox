@@ -180,16 +180,6 @@ export async function runServerCli({ argv, env }: ServerCliInput): Promise<void>
     fail('DETOX_LOCAL_HELPER_TOKEN may only enable helper admin on a loopback-bound server.');
   }
 
-  // Farm node (self-redeploying, see `FarmConfig`): both or neither, and only behind a token.
-  const farmVersion = env.DETOX_FARM_VERSION || undefined;
-  const farmNextFile = env.DETOX_FARM_NEXT_FILE || undefined;
-  if ((farmVersion === undefined) !== (farmNextFile === undefined)) {
-    fail('DETOX_FARM_VERSION and DETOX_FARM_NEXT_FILE must be set together.');
-  }
-  if (farmVersion !== undefined && auth === undefined) {
-    fail('A farm node (DETOX_FARM_VERSION) requires DETOX_SERVER_TOKEN.');
-  }
-
   const deps: ServerDeps = {
     port,
     host,
@@ -204,9 +194,6 @@ export async function runServerCli({ argv, env }: ServerCliInput): Promise<void>
     deviceOwnership,
     blobs: { root: blobRoot, budgetBytes: blobBudget },
     ...(localHelperToken !== undefined ? { localHelper: { token: localHelperToken } } : {}),
-    ...(farmVersion !== undefined && farmNextFile !== undefined
-      ? { farm: { version: farmVersion, nextFile: farmNextFile } }
-      : {}),
     logs: {
       root: logRoot,
       // A node forgets in minutes (CI collects right after the run); the
