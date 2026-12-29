@@ -1,10 +1,8 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
 import {
   createServer as createHttpServer,
   type IncomingMessage,
   type Server as HttpServer,
-  type ServerResponse,
 } from 'node:http';
 
 import { WebSocketServer } from 'ws';
@@ -19,7 +17,7 @@ import { DetoxServerImpl } from './DetoxServerImpl';
 import { createWebSocketChannel } from '@detox-remote/core';
 import { assertUsableToken, isAuthorized, type AuthConfig } from './auth';
 import { startKeepalive, DEFAULT_KEEPALIVE, type KeepaliveConfig } from './keepalive';
-import { BlobStore, SHA256_HEX_RE, type BlobStoreOptions } from './BlobStore';
+import { BlobStore, type BlobStoreOptions } from './BlobStore';
 import { handleBlobLaneRequest, isBlobLaneRequest, refuse } from './blob-http';
 import { LogStore, type LogStoreOptions } from './LogStore';
 import { ConnectionRecorder } from './ConnectionRecorder';
@@ -37,24 +35,6 @@ interface ServerPackageJson {
 
 interface LocalHelperConfig {
   token: string;
-}
-
-/**
- * Farm admin surface: a self-redeploying node (one GitHub-facing Detox Server
- * behind launchd). `version` is what this process runs (the sha256 of the
- * `detox` tarball it was installed from); `nextFile` is where a drain request
- * writes the sha256 of the tarball to install next. The node's wrapper script
- * reads it on restart. Guarded by the server's own bearer token.
- */
-export interface FarmConfig {
-  version: string;
-  nextFile: string;
-}
-
-const FARM_PREFIX = '/v1/farm/';
-
-interface FarmDrainBody {
-  next?: unknown;
 }
 
 interface LocalHelperCloseCell {
@@ -114,8 +94,6 @@ export interface ServerDeps {
    * ownership proof.
    */
   localHelper?: LocalHelperConfig;
-  /** Farm admin surface (`/v1/farm/status`, `/v1/farm/drain`); see {@link FarmConfig}. */
-  farm?: FarmConfig;
   /**
    * The connection log's root and retention (spec 012). `root` is the
    * log-root @internal seam — production uses the fixed per-user
@@ -155,7 +133,6 @@ export async function createDetoxRemoteServer({
   deviceOwnership = 'all',
   blobs,
   localHelper,
-  farm,
   logs,
   logLevel,
   childOutputBudgetBytes,
@@ -211,12 +188,6 @@ export async function createDetoxRemoteServer({
   /** Every connection whose `conn` end is not yet on disk — graceful shutdown awaits them all. */
   const recorders = new Set<ConnectionRecorder>();
   const closeFromAdmin: LocalHelperCloseCell = {};
-  // Farm drain: no new sessions; the server closes when the last one ends.
-  let draining = false;
-  const retireIfDrained = (): void => {
-    if (draining && activeConnections.size === 0) setImmediate(() => closeFromAdmin.request?.());
-  };
-
   const httpServer = createHttpServer({ requestTimeout: 0 }, (req, res) => {
     if (localHelper !== undefined && isLocalHelperAdminRequest(req)) {
       if (!hasLocalHelperToken(req, localHelper.token)) {
@@ -251,10 +222,6 @@ export async function createDetoxRemoteServer({
       refuse(req, res, 404);
       return;
     }
-    if (farm !== undefined && req.url?.startsWith(FARM_PREFIX) === true) {
-      void handleFarmRequest(req, res);
-      return;
-    }
     if (isBlobLaneRequest(req)) {
       void handleBlobLaneRequest(req, res, { store: blobStore, auth });
       return;
@@ -273,7 +240,6 @@ export async function createDetoxRemoteServer({
     // Rejected at the handshake, before a socket exists: an unauthorized client
     // gets `401 Unauthorized` instead of an open channel to the device farm.
     verifyClient: ({ req }, done) => {
-      if (draining) return done(false, 503, 'Draining for redeploy');
       if (isAuthorized(req, auth)) return done(true);
       serverLog.warn('rejected an unauthorized connection', { rejected: 'connection' });
       done(false, 401, 'Unauthorized');
@@ -356,7 +322,6 @@ export async function createDetoxRemoteServer({
     // handlers to settle and the reclaim to narrate.
     channel.onClose(() => {
       activeConnections.delete(runId);
-      retireIfDrained();
       recorder.socketClosed();
       // Reclaim is best-effort, but the connection's `conn` end must be
       // written no matter what it does — `reclaimed()` is what drives that
@@ -437,38 +402,6 @@ export async function createDetoxRemoteServer({
     void server.close();
   };
   return server;
-
-  async function handleFarmRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const reply = (status: number, body: Record<string, unknown>): void => {
-      res.statusCode = status;
-      res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify(body));
-    };
-    try {
-      if (!isAuthorized(req, auth)) return refuse(req, res, 401);
-      const state = { kind: 'detox-farm', version: farm!.version, activeSessions: activeConnections.size, draining };
-      if (req.method === 'GET' && req.url === `${FARM_PREFIX}status`) return reply(200, state);
-      if (req.method === 'POST' && req.url === `${FARM_PREFIX}drain`) {
-        let raw = '';
-        for await (const chunk of req) {
-          raw += String(chunk);
-          if (raw.length > 1024) return reply(413, { error: 'body too large' });
-        }
-        const next = (JSON.parse(raw || '{}') as FarmDrainBody).next;
-        if (typeof next !== 'string' || !SHA256_HEX_RE.test(next)) return reply(400, { error: 'next must be a sha256 hex' });
-        if (!blobStore.has(next)) return reply(409, { error: `blob sha256/${next} is not uploaded` });
-        await writeFile(farm!.nextFile, `${next}\n`);
-        draining = true;
-        serverLog.info(`farm drain requested — next ${next}, ${String(activeConnections.size)} active session(s)`);
-        reply(202, { ...state, draining: true });
-        retireIfDrained();
-        return;
-      }
-      refuse(req, res, 404);
-    } catch (err) {
-      if (!res.headersSent) reply(400, { error: describeError(err) });
-    }
-  }
 }
 
 function isLocalHelperAdminRequest(req: IncomingMessage): boolean {
