@@ -3,8 +3,8 @@ name: Farm e2e (iOS)
 # Each job builds what its platform can; `pack` assembles the one tarball;
 # `farm-e2e` deploys that tarball to both farm nodes (m1max, m1pro) and runs
 # the suite over the tailnet through the farm's relay, which hands each jest
-# worker a simulator on either node. See scripts/farm/deploy.sh and the
-# server's FarmConfig for the deploy contract.
+# worker a simulator on either node. See scripts/farm/deploy.sh and
+# scripts/farm/node-install.sh for the deploy contract.
 
 # A pull request runs once (pull_request); a push runs only on master, so the
 # same commit never queues twice for the one farm.
@@ -268,7 +268,7 @@ jobs:
     needs: [triage, pack]
     runs-on: ubuntu-latest
     environment: m1max-farm
-    # One run at a time on the farm: a deploy drains the nodes, which would fail a suite in flight.
+    # One run at a time on the farm: a deploy restarts the node servers, which would fail a suite in flight.
     concurrency:
       group: m1max-farm
       cancel-in-progress: false
@@ -280,9 +280,8 @@ jobs:
       contents: read
       id-token: write
     env:
-      FARM_M1MAX_URL: http://100.103.34.36:8765
-      FARM_M1PRO_URL: http://100.77.149.103:8765
-      # The relay in front of both nodes. It answers 404 on /v1/farm/*: deploys go to each node.
+      FARM_NODES: m1max=agent@100.103.34.36 m1pro=agent@100.77.149.103
+      # The relay in front of both nodes. Deploys go to each node over ssh.
       FARM_RELAY: ws://100.100.60.121:8767
       # Simulators behind the relay: 4 on m1max, 3 on m1pro. One jest worker per simulator.
       FARM_SLOTS: 7
@@ -322,21 +321,13 @@ jobs:
           oauth-client-id: ${{ vars.TS_OIDC_CLIENT_ID }}
           audience: ${{ vars.TS_OIDC_AUDIENCE }}
           tags: tag:ci
-      # Both nodes in parallel; the step fails when either deploy fails.
+      # Both nodes in parallel; the step fails when either node does not run this tarball.
       - name: Deploy the tarball to the farm
         id: deploy
-        run: |
-          set -o pipefail
-          deploy() { FARM_URL=$2 DETOX_SERVER_TOKEN=$3 scripts/farm/deploy.sh farm/*.tgz 2>&1 | sed -u "s/^/[$1] /"; }
-          deploy m1max "$FARM_M1MAX_URL" "$M1MAX_TOKEN" & m1max=$!
-          deploy m1pro "$FARM_M1PRO_URL" "$M1PRO_TOKEN" & m1pro=$!
-          rc=0
-          wait "$m1max" || rc=1
-          wait "$m1pro" || rc=1
-          exit "$rc"
+        run: scripts/farm/deploy.sh install farm/*.tgz
         env:
-          M1MAX_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
-          M1PRO_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN_M1PRO }}
+          FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
+          FARM_KNOWN_HOSTS: ${{ vars.FARM_KNOWN_HOSTS }}
       # A re-run of this job (attempt 2 and later) runs only the test files
       # that did not pass in the previous attempt of the same run.
       - name: Restore the files to re-run
@@ -381,6 +372,14 @@ jobs:
           DETOX_CLIENT_TOKEN: ${{ secrets.DETOX_RELAY_TOKEN }}
           # A worker whose simulator is not free yet waits for one instead of failing.
           DETOX_CLIENT_ALLOCATION_TIMEOUT: 900000
+      # A node can return to its previous build while the suite runs.
+      - name: Verify that the farm still runs the tarball
+        id: verify
+        if: always() && steps.deploy.outcome == 'success'
+        run: scripts/farm/deploy.sh verify farm/*.tgz
+        env:
+          FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
+          FARM_KNOWN_HOSTS: ${{ vars.FARM_KNOWN_HOSTS }}
       - name: Save the jest test durations
         if: always() && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -390,13 +389,13 @@ jobs:
       # The failed files of the Jest report, as exact path patterns. Without a
       # report, or with no failed file in it, the next attempt runs the same files again.
       - name: Record the files to re-run
-        if: failure() && steps.e2e.outcome == 'failure'
+        if: failure() && steps.e2e.outcome == 'failure' && steps.verify.outcome == 'success'
         working-directory: detox/test
         run: |
           failed=$(jq -r --arg dir "$PWD/" '.testResults[] | select(.status == "failed") | .name | ltrimstr($dir) | gsub("\\."; "\\.") + "$"' e2e-results.json || true)
           [ -z "$failed" ] || echo "$failed" > e2e-rerun.txt
           cat e2e-rerun.txt
-      - if: failure() && steps.e2e.outcome == 'failure'
+      - if: failure() && steps.e2e.outcome == 'failure' && steps.verify.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: detox/test/e2e-rerun.txt
@@ -410,25 +409,16 @@ jobs:
             detox/test/e2e-results.json
           if-no-files-found: ignore
       # A free farm runs the newest npm release, not the build of the last branch.
-      # This step runs inside the farm's concurrency slot, so it never drains a node under another run.
+      # This step runs inside the farm's concurrency slot, so it never restarts a node under another run.
       - name: Return the farm to the newest release
         if: always() && steps.deploy.outcome != 'skipped'
-        continue-on-error: true
         run: |
-          set -o pipefail
           version=$(scripts/farm/pack-release.sh farm-release)
           echo "Newest release: $version"
-          deploy() { FARM_URL=$2 DETOX_SERVER_TOKEN=$3 scripts/farm/deploy.sh farm-release/*.tgz 2>&1 | sed -u "s/^/[$1] /"; }
-          deploy m1max "$FARM_M1MAX_URL" "$M1MAX_TOKEN" & m1max=$!
-          deploy m1pro "$FARM_M1PRO_URL" "$M1PRO_TOKEN" & m1pro=$!
-          rc=0
-          wait "$m1max" || rc=1
-          wait "$m1pro" || rc=1
-          [ "$rc" = 0 ] || echo "::warning::The farm still runs this branch's build: the return to $version failed"
-          exit "$rc"
+          scripts/farm/deploy.sh install farm-release/*.tgz
         env:
-          M1MAX_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN }}
-          M1PRO_TOKEN: ${{ secrets.DETOX_SERVER_TOKEN_M1PRO }}
+          FARM_SSH_KEY: ${{ secrets.FARM_SSH_KEY }}
+          FARM_KNOWN_HOSTS: ${{ vars.FARM_KNOWN_HOSTS }}
 
   # Same name as farm-e2e: the release gate reads the job of this name that succeeded.
   # The release takes ios-framework from this run, so it is copied from the reused run.
