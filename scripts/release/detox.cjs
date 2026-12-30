@@ -25,6 +25,7 @@ module.exports = {
         'runners/jest/index.d.ts',
         'dist/index.js',
         'dist/sbom.cdx.json',
+        'dist/THIRD-PARTY-LICENSES',
         'dist/index.d.ts',
         'dist/client.d.ts',
         'dist/server.d.ts',

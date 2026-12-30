@@ -10,7 +10,11 @@
  * The build writes the list into the tarball as a CycloneDX 1.5 JSON document, `dist/sbom.cdx.json`.
  * The document has no serial number and no timestamp, so the same inputs give the same bytes.
  *
- *   node scripts/release/components.cjs write <file>   # used by the release build and the prepack script of detox
+ * Next to it, the build writes `dist/THIRD-PARTY-LICENSES`: the license texts of the packages whose
+ * files went into the bundles, and of the type packages inlined into the declaration bundles
+ * (`TYPE_INLINES`), read from the installed packages.
+ *
+ *   node scripts/release/components.cjs write <file>   # writes <file> and THIRD-PARTY-LICENSES next to it; used by the release build and the prepack script of detox
  *   node scripts/release/components.cjs print          # the current list as JSON
  */
 const fs = require('node:fs');
@@ -20,6 +24,11 @@ const { packageDirsOf, declaredPackages, buildMetafiles } = require('./audit-bun
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const SBOM_FILE = 'dist/sbom.cdx.json';
+const LICENSES_FILE = 'dist/THIRD-PARTY-LICENSES';
+/** The licenses of the third-party code the package may include. */
+const ALLOWED_LICENSES = new Set(['Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'MIT']);
+// The libraries whose types scripts/build-types.js inlines into the declaration bundles.
+const TYPE_INLINES = ['ws'];
 const RESOLUTION = 'yarn:resolution';
 const CHECKSUM = 'yarn:checksum';
 
@@ -92,9 +101,81 @@ function componentsOf(metafiles, declared = [], root = repoRoot) {
     .sort(compareComponents);
 }
 
+/** The text of a license source. The source is a regular file with text in it. */
+function readLicenseSource(file) {
+  check(fs.lstatSync(file).isFile(), `${file} is not a regular file`);
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim();
+  check(text, `${file} is empty`);
+  return text;
+}
+
+/**
+ * The "## License" section of a Markdown text, up to the next heading of any level. A line in a
+ * fenced code block is not a heading. The result is empty when there is no such section.
+ */
+function licenseSection(markdown) {
+  const lines = [];
+  let fence;
+  let inside = false;
+  for (const line of markdown.split('\n')) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined;
+    } else if (marker) {
+      fence = marker[1];
+    } else if (/^ {0,3}#{1,6}(?:\s|$)/.test(line)) {
+      if (inside) break;
+      inside = /^ {0,3}## +licen[cs]e[ #]*$/i.test(line);
+      continue;
+    }
+    if (inside) lines.push(line);
+  }
+  return lines.join('\n').trim();
+}
+
+/**
+ * The license text of an installed package: its license and notice files, or the
+ * "License" section of its README for a package that ships no such file.
+ */
+function licenseTextOf(dir) {
+  const read = (name) => readLicenseSource(path.join(dir, name));
+  const names = fs.readdirSync(dir).sort();
+  const files = names.filter((name) => /^(?:licen[cs]e|copying|notice)(?:-[\w-]+)?(?:\.(?:md|txt))?$/i.test(name));
+  if (files.length) return files.map(read).join('\n\n');
+  const readme = names.find((name) => /^readme(?:\.md|\.markdown)?$/i.test(name));
+  const section = readme && licenseSection(read(readme));
+  check(section, `${dir} has no license text`);
+  check(/copyright|©/i.test(section) && /permission|permitted/i.test(section), `${dir} has no copyright and permission notice in its README`);
+  return section;
+}
+
+/** The installed package that provides the types of a library: its `@types` package, or itself. */
+function typePackageDir(name, root) {
+  const types = path.join(root, 'node_modules', '@types', name.replace(/^@(.+)\//, '$1__'));
+  return fs.existsSync(types) ? types : path.join(root, 'node_modules', name);
+}
+
+/** The text of THIRD-PARTY-LICENSES for the bundle inputs of the metafiles and the inlined types. */
+function licensesOf(metafiles, root = repoRoot, typeInlines = TYPE_INLINES) {
+  const dirs = metafiles.flatMap((metafile) => [...packageDirsOf(metafile)].map((dir) => path.join(root, dir)));
+  dirs.push(...typeInlines.map((name) => typePackageDir(name, root)));
+  const found = new Map();
+  for (const dir of dirs) {
+    const manifest = readJson(path.join(dir, 'package.json'));
+    const { name, version } = manifest;
+    const license = licenseOf(manifest);
+    check(ALLOWED_LICENSES.has(license), `${name}@${version} has a license outside the allowed list: ${license}`);
+    found.set(`${name}@${version}`, dir);
+  }
+  const sections = [...found.keys()]
+    .sort((a, b) => a.localeCompare(b))
+    .map((id) => `${'='.repeat(80)}\n${id}\n${'='.repeat(80)}\n\n${licenseTextOf(found.get(id))}\n`);
+  return ['Third-party software included in dist/.\n', ...sections].join('\n');
+}
+
 /** The components of the build in this checkout. Runs the build to learn its inputs. */
-function currentComponents(root = repoRoot) {
-  return componentsOf(buildMetafiles(), declaredPackages(root), root);
+function currentComponents(root = repoRoot, metafiles = buildMetafiles()) {
+  return componentsOf(metafiles, declaredPackages(root), root);
 }
 
 function purl({ name, version }) {
@@ -182,10 +263,13 @@ function sameComponents(a, b) {
 function main(argv) {
   if (argv[0] === 'write' && argv[1]) {
     const manifest = readJson(path.join(repoRoot, 'detox', 'package.json'));
-    const components = currentComponents();
+    const metafiles = buildMetafiles();
+    const components = currentComponents(repoRoot, metafiles);
     fs.mkdirSync(path.dirname(path.resolve(argv[1])), { recursive: true });
     fs.writeFileSync(path.resolve(argv[1]), `${JSON.stringify(toSbom(components, manifest), null, 2)}\n`);
-    console.log(`components: ${components.length} packages written to ${argv[1]}`);
+    const licenses = path.join(path.dirname(argv[1]), path.basename(LICENSES_FILE));
+    fs.writeFileSync(path.resolve(licenses), licensesOf(metafiles));
+    console.log(`components: ${components.length} packages written to ${argv[1]}, their license texts to ${licenses}`);
   } else if (argv[0] === 'print') {
     console.log(JSON.stringify(currentComponents(), null, 2));
   } else {
@@ -195,6 +279,9 @@ function main(argv) {
 
 module.exports = {
   SBOM_FILE,
+  LICENSES_FILE,
+  TYPE_INLINES,
+  licensesOf,
   parseLock,
   componentsOf,
   currentComponents,

@@ -20,6 +20,8 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { TYPE_INLINES } = require('./release/components.cjs');
+
 const repoRoot = path.resolve(__dirname, '..');
 const outDir = path.join(repoRoot, 'detox', 'dist');
 const generator = path.join(repoRoot, 'node_modules', '.bin', 'dts-bundle-generator');
@@ -74,7 +76,7 @@ for (const { entry, out, door } of ENTRIES) {
       '--no-banner',
       // `ws` is bundled into the js by esbuild; its types inline here the
       // same way so the tarball needs no @types/ws.
-      '--external-inlines', 'ws',
+      '--external-inlines', ...TYPE_INLINES,
       '-o', outPath,
       path.join(repoRoot, entry),
     ],
