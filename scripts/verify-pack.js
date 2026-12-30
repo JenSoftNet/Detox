@@ -27,6 +27,7 @@
  *    node_modules;
  *  - no published .d.ts, .js, .mjs or .cjs imports a bare specifier other
  *    than a Node built-in, the package itself, or the optional jest peer;
+ *  - `dist/THIRD-PARTY-LICENSES` holds the license texts of the inlined packages;
  *  - the framework-cache verbs find the build scripts the tarball ships;
  *  - the doors a user runs inside their own process ship self-contained
  *    source maps, so a debugger steps into TypeScript rather than a bundle.
@@ -56,18 +57,27 @@ function isHelperCookie(value) {
 }
 
 // The component list in the tarball names the third-party packages the bundles inline: the same
-// ones the esbuild metafiles of a fresh build name, with the lockfile's versions.
+// ones the esbuild metafiles of a fresh build name, with the lockfile's versions. The license file
+// next to it holds the license texts of those packages.
 function assertComponentList(packageRoot) {
-  const { SBOM_FILE, componentsFromSbom, currentComponents, sameComponents } = require('./release/components.cjs');
+  const { SBOM_FILE, LICENSES_FILE, componentsFromSbom, currentComponents, licensesOf, sameComponents } = require('./release/components.cjs');
+  const { buildMetafiles } = require('./release/audit-bundled.cjs');
   const file = path.join(packageRoot, SBOM_FILE);
   if (!fs.existsSync(file)) fail(`the tarball does not ship ${SBOM_FILE}`);
   const listed = componentsFromSbom(readJson(file));
-  const actual = currentComponents(repoRoot);
+  const metafiles = buildMetafiles();
+  const actual = currentComponents(repoRoot, metafiles);
   if (!sameComponents(actual, listed)) {
     const name = (item) => `${item.name}@${item.version}`;
     fail(`${SBOM_FILE} does not match the bundle inputs: listed [${listed.map(name).join(', ')}], built [${actual.map(name).join(', ')}]`);
   }
   console.log(`verify-pack component list: ${listed.map((item) => `${item.name}@${item.version}`).join(', ') || 'none'}`);
+  const licenses = path.join(packageRoot, LICENSES_FILE);
+  if (!fs.existsSync(licenses)) fail(`the tarball does not ship ${LICENSES_FILE}`);
+  if (fs.readFileSync(licenses, 'utf8') !== licensesOf(metafiles, repoRoot)) {
+    fail(`${LICENSES_FILE} does not match the license texts of the bundle inputs`);
+  }
+  console.log(`verify-pack license texts: ${LICENSES_FILE} matches the bundle inputs`);
 }
 
 function run(cmd, args, opts) {

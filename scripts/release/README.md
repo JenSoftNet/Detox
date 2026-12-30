@@ -16,7 +16,7 @@ Detox-specific policy lives in `detox.cjs`, so the two copies can later be compa
    Then it installs locked dependencies, sets the version in the root and `detox` manifests, refreshes the `<major>.x` docs snapshot (stable releases only), and runs lint and unit tests.
    It takes `Detox-ios-*.tbz` from that farm run, the files the e2e tests ran on, and builds the JS and type files.
    Finally, it creates a local release commit, packs the tarball, validates their contents, and uploads everything as one artifact.
-   The tarball carries `dist/sbom.cdx.json`, a CycloneDX list of the third-party packages inlined into the bundle (name, version, license, lockfile resolution and checksum), derived from the esbuild metafiles.
+   The tarball carries `dist/sbom.cdx.json`, a CycloneDX list of the third-party packages inlined into the bundle (name, version, license, lockfile resolution and checksum), derived from the esbuild metafiles. `dist/THIRD-PARTY-LICENSES` holds the license texts of those packages and of the type packages inlined into the declaration bundles, read from the installed packages. The build accepts these licenses: Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT.
    The same job scans those components with the npm advisory service and writes `release-evidence.json` into the artifact: package, tarball sha256 and sha512, components, advisory source and UTC time, advisories, result, commits and run URL.
    A scan that returns any advisory fails the job; a version bump is the fix.
    A fixed version younger than `npmMinimalAgeGate` is admitted by listing `name@version` (for example `ws@8.23.4`) under `npmPreapprovedPackages` in `.yarnrc.yml` and running `yarn up`.
