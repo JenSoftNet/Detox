@@ -148,7 +148,7 @@ describe('setup', () => {
   });
 
   it('ADOPTS a live session: the second setup in a process never re-inits', async () => {
-    box.state = { session: {} } as unknown as CompatState;
+    box.state = { session: { signal: new AbortController().signal } } as unknown as CompatState;
     const env = makeEnvironment();
     await env.setup();
     try {
@@ -381,6 +381,7 @@ describe('the test tree and the run row (spec 013)', () => {
   let next = 1;
   const fakeSession = {
     runId: 'run-abc',
+    signal: new AbortController().signal,
     log: {
       begin: (options: Record<string, unknown>): FakeHandle => {
         const id = `s${String(next++)}`;
@@ -577,7 +578,7 @@ describe('the interrupted-call report (spec 020)', () => {
   });
 
   it('a timed-out beforeAll: every test under the describe gets the line, and the hook step ends only after the answer', async () => {
-    box.state = { session: { log: { begin: () => ({ id: 'h', end: () => ends.push('hook'), run: (fn: () => unknown) => fn() }) } } } as unknown as CompatState;
+    box.state = { session: { signal: new AbortController().signal, log: { begin: () => ({ id: 'h', end: () => ends.push('hook'), run: (fn: () => unknown) => fn() }) } } } as unknown as CompatState;
     const ends: string[] = [];
     const env = makeEnvironment();
     await env.setup();
@@ -624,7 +625,7 @@ describe('the interrupted-call report (spec 020)', () => {
   });
 
   it('no answer within the bound, no line: jest gets its own report, and the hook step still ends', async () => {
-    box.state = { session: { log: { begin: () => ({ id: 'h', end: () => ends.push('hook'), run: (fn: () => unknown) => fn() }) } } } as unknown as CompatState;
+    box.state = { session: { signal: new AbortController().signal, log: { begin: () => ({ id: 'h', end: () => ends.push('hook'), run: (fn: () => unknown) => fn() }) } } } as unknown as CompatState;
     const ends: string[] = [];
     const env = makeEnvironment();
     await env.setup();

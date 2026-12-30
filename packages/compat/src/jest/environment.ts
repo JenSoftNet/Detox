@@ -13,6 +13,10 @@
  *    singleton), which the worker process keeps across files;
  *  - subsequent files: adopt the live session (no re-init — compat's own
  *    already-initialized refusal makes the wrong implementation loudly red).
+ *    A session whose connection closed is not adopted: the file inits a new
+ *    one, as the worker's first file does, with one line on stderr. The
+ *    replacement happens only here, between files — the file that was running
+ *    when the connection closed keeps its typed connection errors;
  *    A file whose init failed leaves the box empty, so the next file's setup
  *    retries and fails (or succeeds) on its own terms — each file's verdict
  *    is its own;
@@ -53,7 +57,7 @@ import type { Detox } from 'detox/client';
 import type JestNodeEnvironment from 'jest-environment-node';
 
 import * as compat from '../index';
-import { COMPAT_STATE_KEY, compatStateBox } from '../state';
+import { COMPAT_STATE_KEY, compatStateBox, forgetSessionState } from '../state';
 import { emitFateWarnings } from './fates';
 import { appendToFailure, collectInterrupted, errorListsUnder, type TrackedCall } from './interrupted';
 import { detoxMatchers } from './matchers';
@@ -220,6 +224,13 @@ export class DetoxCircusEnvironment extends NodeEnvironment {
     // An idle session must never hold a jest worker (or an in-band main
     // process) open — set before init so the socket unrefs at connect.
     box.unrefSocket = true;
+
+    if (box.state?.session.signal.aborted) {
+      // The session state goes and the launch args stay: this file's `setupFiles` have already
+      // run (@issue DTX-4050), so launch args cross this boundary as they cross any other.
+      forgetSessionState();
+      console.warn('detox: the connection to the Detox server closed — this test file starts a new session with a newly allocated device');
+    }
 
     if (box.state === undefined) {
       if (box.pendingInit !== undefined) {

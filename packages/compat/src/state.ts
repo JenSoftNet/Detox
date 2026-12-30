@@ -117,6 +117,14 @@ export function compatStateBox(): CompatStateBox {
   return box;
 }
 
+/**
+ * Empties the box of its session, so the next `init()` starts a new one. The
+ * launch-args editor keeps its contents.
+ */
+export function forgetSessionState(): void {
+  compatStateBox().state = undefined;
+}
+
 /** This realm's one object under `name`: the first copy's, whichever copy asks. */
 export function sharedSurface<T>(name: string, own: T): T {
   const { surface } = compatStateBox();

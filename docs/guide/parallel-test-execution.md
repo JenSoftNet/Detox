@@ -10,3 +10,5 @@ Each worker gets its own simulator of the configured device type.
 The pool takes a free simulator of that type, and creates a new one when all of them are busy, up to the pool size.
 A device query by `id`, or by a `name` other than the device type, uses only the simulators that match it.
 A worker that finds the pool full fails with `DETOX_POOL_EXHAUSTED`.
+
+A worker keeps its simulator and its server connection for all its test files. If the connection closes, the Detox calls of the running test file fail with `DETOX_CONNECTION_LOST` or `DETOX_SESSION_EXPIRED`. The next test file of that worker connects again, gets a simulator from the pool and installs the apps, as the first file does. `detox test` then prints one run for each connection.

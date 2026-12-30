@@ -1190,6 +1190,7 @@ describe('the session door (spec 013)', () => {
   it('refuses every member before init, and after init is the live v21 handle; disconnect is cleanup', async () => {
     for (const read of [
       (): unknown => session.runId,
+      (): unknown => session.signal,
       (): unknown => session.log,
       (): unknown => session.step('x'),
       (): unknown => session.allocateDevice({ type: 'ios.simulator' }),
@@ -1203,6 +1204,8 @@ describe('the session door (spec 013)', () => {
     const steps: Record<string, unknown>[] = [];
     server.peer.onNotify({ method: '$/log', handler: (params) => steps.push(params as Record<string, unknown>) });
     expect(session.runId).toBe('fake-connection');
+    const { signal } = session;
+    expect(signal.aborted).toBe(false);
     const operations: string[] = [];
     const listener = (operation: DetoxOperationRef): void => {
       operations.push(operation.name);
@@ -1220,6 +1223,7 @@ describe('the session door (spec 013)', () => {
     expect(steps[2]).toMatchObject({ phase: 'end', status: 'passed' });
 
     await session.disconnect();
+    expect(signal.reason).toMatchObject({ code: DetoxErrorCode.DETOX_ABORTED });
     expect(() => session.runId).toThrow(expect.objectContaining({ code: DetoxErrorCode.DETOX_NOT_INITIALIZED }) as Error);
     await initCompat();
     await session[Symbol.asyncDispose]();

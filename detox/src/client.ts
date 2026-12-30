@@ -984,6 +984,20 @@ export interface Detox extends AsyncDisposable {
   disconnect(): Promise<void>;
 
   /**
+   * Aborted when the session ends, by anyone, for any reason. It aborts once,
+   * and `signal.reason` is the typed error of what ended the session first:
+   *
+   *  - the connection closed underneath: a `DetoxConnectionError`, as the
+   *    session's calls reject with — `DETOX_CONNECTION_LOST`,
+   *    `DETOX_SESSION_EXPIRED` (close code 4001) or `DETOX_VERSION_SKEW`
+   *    (4002), with the close code in `details.closeCode` when there is one;
+   *  - {@link Detox.disconnect}, async disposal, or the `signal` given to
+   *    {@link connect}: an `AbortError` (`DETOX_ABORTED`), with that signal's
+   *    reason as its `cause`.
+   */
+  readonly signal: AbortSignal;
+
+  /**
    * The id of this run's log on the server (spec 012): the key of
    * `GET /v1/runs/<id>/log` on the same host, port and token. Minted by the
    * server and announced on its first frame; `undefined` on an endpoint
