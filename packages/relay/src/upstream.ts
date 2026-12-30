@@ -19,6 +19,13 @@ import {
 
 import type { RelayNodeConfig } from './nodes';
 
+/**
+ * Says that the client is another relay. A server with `server.nodes` then
+ * offers only its own devices, so two servers that list each other never pass
+ * a request around in a circle.
+ */
+export const RELAY_HEADER = 'x-detox-relay';
+
 /** The refused handshake's HTTP response — only the status is read. */
 interface HandshakeResponse {
   statusCode?: number;
@@ -43,11 +50,12 @@ const HANDSHAKE_WEDGE_MS = 30_000;
  */
 export function dialNodeChannel(node: RelayNodeConfig): Promise<WebSocketChannel> {
   const socket = new WebSocket(node.url, {
-    // No header at all for a tokenless entry — an empty bearer would
-    // present the one string an auth-on node's empty-token guard refuses.
-    ...(node.token !== undefined
-      ? { headers: { Authorization: `Bearer ${node.token}` } }
-      : {}),
+    headers: {
+      [RELAY_HEADER]: '1',
+      // No header at all for a tokenless entry — an empty bearer would
+      // present the one string an auth-on node's empty-token guard refuses.
+      ...(node.token !== undefined ? { Authorization: `Bearer ${node.token}` } : {}),
+    },
     handshakeTimeout: HANDSHAKE_WEDGE_MS,
   });
   return new Promise<WebSocketChannel>((resolve, reject) => {
@@ -73,7 +81,7 @@ export function dialNodeChannel(node: RelayNodeConfig): Promise<WebSocketChannel
       reject(
         status === 401
           ? new DetoxConnectionError(
-              `node "${node.name}" rejected the RELAY's credentials (401) — check its token in --nodes`,
+              `node "${node.name}" rejected this server's credentials (401) — check its token in server.nodes`,
               {
                 code: DetoxErrorCode.DETOX_UNAUTHORIZED,
                 details: { node: node.name, status },

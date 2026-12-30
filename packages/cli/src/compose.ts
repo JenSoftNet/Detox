@@ -113,7 +113,7 @@ export function refuseLegacyKeys(config: Record<string, unknown>, configPath: st
       throw configError(
         configPath,
         `${prefix}session`,
-        'this is v20\'s spelling and gets no adapter in v21 — rename it: `client: { server, token }` says which server this project dials (omit `client.server` and `detox test` starts a run-scoped server, replacing `autoStart`); a `server` section configures what `detox server`/`detox relay` start on this machine',
+        'this is v20\'s spelling and gets no adapter in v21 — rename it: `client: { server, token }` says which server this project dials (omit `client.server` and `detox test` starts a run-scoped server, replacing `autoStart`); a `server` section configures what `detox server` starts on this machine',
       );
     }
     if (typeof scope.testRunner === 'string') {

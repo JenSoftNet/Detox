@@ -1,10 +1,11 @@
 /**
- * The nodes-file contract (spec 008 CLI): zero nodes, unreadable, or a
- * malformed entry = startup failure — and no refusal ever echoes a token.
+ * The roster contract (spec 008): zero nodes or a malformed entry = startup failure — and no refusal ever echoes a token.
  */
+import { networkInterfaces } from 'node:os';
+
 import { describe, it, expect } from 'vitest';
 
-import { findSelfDialNode, parseNodesConfig } from '../nodes';
+import { findSelfDialNode, parseNodesConfig, selfHostsOf } from '../nodes';
 
 const SECRET = 'super-secret-node-token';
 
@@ -58,7 +59,7 @@ describe('parseNodesConfig', () => {
       ]),
     ],
   ])('refuses %s at startup', (_label, text) => {
-    expect(() => parseNodesConfig(text)).toThrow(/invalid --nodes config/);
+    expect(() => parseNodesConfig(text)).toThrow(/invalid server\.nodes/);
   });
 
   /**
@@ -126,5 +127,16 @@ describe('findSelfDialNode', () => {
 
   it('an unparseable URL is not this guard’s concern (parseNodesConfig refused it already)', () => {
     expect(findSelfDialNode([{ name: 'x', url: 'not-a-url' }], 80, SELF)).toBeUndefined();
+  });
+});
+
+describe('selfHostsOf', () => {
+  it('is loopback and the bind address, or every interface under a wildcard bind', () => {
+    expect([...selfHostsOf('192.168.1.20')]).toEqual(['127.0.0.1', '::1', 'localhost', '192.168.1.20']);
+
+    const own = Object.values(networkInterfaces()).flatMap((list) => list ?? []);
+    const hosts = selfHostsOf('0.0.0.0');
+    for (const { address } of own) expect(hosts.has(address.toLowerCase())).toBe(true);
+    expect(hosts.has('0.0.0.0')).toBe(false);
   });
 });

@@ -109,17 +109,7 @@ async function build() {
     },
   });
 
-  // The relay (spec 008) — a fourth surface, its own binary.
-  const relayCtx = await esbuild.context({
-    ...commonOptions,
-    entryPoints: ['packages/relay/src/cli.ts'],
-    outfile: 'detox/dist/relay/cli.js',
-    banner: {
-      js: '#!/usr/bin/env node',
-    },
-  });
-
-  // The `detox` bin (spec 009) — test/build/server/relay verbs. zod bundles
+  // The `detox` bin (spec 009) — test/build/server verbs. zod bundles
   // in here and only here: it reaches neither the client bundle nor a jest
   // worker.
   const cliCtx = await esbuild.context({
@@ -131,7 +121,7 @@ async function build() {
     },
   });
 
-  const contexts = [detoxCtx, clientCtx, serverApiCtx, ...jestRunnerCtxs, serverCtx, relayCtx, cliCtx];
+  const contexts = [detoxCtx, clientCtx, serverApiCtx, ...jestRunnerCtxs, serverCtx, cliCtx];
 
   if (watch) {
     await Promise.all(contexts.map((ctx) => ctx.watch()));

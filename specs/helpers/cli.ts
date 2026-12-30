@@ -1,6 +1,6 @@
 /**
  * Test-side handle on the real `detox` CLI (spec 009). Spawns the built
- * artifact — `dist/cli/detox.js`, the server/relay CLI convention — never
+ * artifact — `dist/cli/detox.js`, the server CLI convention — never
  * workspace source: the command's public interface is argv, environment,
  * exit code and output, and that is what these helpers hand back.
  *
@@ -44,15 +44,6 @@ const AMBIENT_KEYS = [
   'DETOX_SERVER_LOG_BUDGET',
   'DETOX_SERVER_CHILD_OUTPUT_BUDGET',
   'DETOX_SERVER_APP_OUTPUT_BUDGET',
-  'DETOX_RELAY_HOST',
-  'DETOX_RELAY_PORT',
-  'DETOX_RELAY_TOKEN',
-  'DETOX_RELAY_NODES',
-  'DETOX_RELAY_KEEPALIVE_WINDOW',
-  'DETOX_RELAY_BLOB_BUDGET',
-  'DETOX_RELAY_LOG_LEVEL',
-  'DETOX_RELAY_LOG_RETENTION',
-  'DETOX_RELAY_LOG_BUDGET',
 ] as const;
 
 /**
@@ -65,17 +56,15 @@ const AMBIENT_KEYS = [
  */
 const SUITE_LOG_ROOT = mkdtempSync(path.join(tmpdir(), 'detox-cli-logs-'));
 
-function cliEnv(overrides?: Readonly<Record<string, string>>, verb: 'server' | 'relay' = 'server'): NodeJS.ProcessEnv {
+function cliEnv(overrides?: Readonly<Record<string, string>>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const key of AMBIENT_KEYS) delete env[key];
   // A spawned CLI can open a blob store (the run-scoped server inside
   // `detox test`, the `detox server` verb) — without this seam every accept
   // run would write into, and LRU-evict, the machine's real build cache
   // (see helpers/server.ts).
-  const blobRootVar = verb === 'server' ? 'DETOX_SERVER_BLOB_ROOT' : 'DETOX_RELAY_BLOB_ROOT';
-  const logRootVar = verb === 'server' ? 'DETOX_SERVER_LOG_ROOT' : 'DETOX_RELAY_LOG_ROOT';
-  env[blobRootVar] = mkdtempSync(path.join(tmpdir(), 'detox-cli-blob-store-'));
-  env[logRootVar] = SUITE_LOG_ROOT;
+  env.DETOX_SERVER_BLOB_ROOT = mkdtempSync(path.join(tmpdir(), 'detox-cli-blob-store-'));
+  env.DETOX_SERVER_LOG_ROOT = SUITE_LOG_ROOT;
   return { ...env, ...overrides };
 }
 
@@ -193,7 +182,7 @@ export interface StartDetoxServerVerbOptions {
 }
 
 export interface StartDetoxRelayVerbOptions {
-  /** Path to the roster file `detox relay --nodes` reads (entries may omit `token`). */
+  /** Path to a JSON roster for `server.nodes` (entries may omit `token`). */
   nodesFile: string;
   /** Absent → the relay's own listener runs with auth off. */
   token?: string;
@@ -216,7 +205,6 @@ export async function startDetoxServerVerb(
   options: StartDetoxServerVerbOptions = {},
 ): Promise<DetoxServingVerbHandle> {
   return startServingVerb(
-    'server',
     {
       port: 0,
       ...(options.token !== undefined
@@ -228,8 +216,8 @@ export async function startDetoxServerVerb(
 }
 
 /**
- * `detox relay` — the fleet's front door as a verb, a separate process from
- * any node. Same readiness contract, same config-file conduct: the roster the
+ * `detox server` with `server.nodes` and no simulators of its own — the
+ * fleet's front door, a separate process from any node. Same readiness contract, same config-file conduct: the roster the
  * caller wrote to `nodesFile` is inlined into the config's `server.nodes`
  * (the in-process lane — node tokens touch no temp file on the product
  * side), and the relay's own listener token, when given, rides the same
@@ -240,9 +228,9 @@ export async function startDetoxRelayVerb(
 ): Promise<DetoxServingVerbHandle> {
   const nodes: unknown = JSON.parse(readFileSync(options.nodesFile, 'utf8'));
   return startServingVerb(
-    'relay',
     {
       port: 0,
+      maxPool: 0,
       nodes,
       ...(options.token !== undefined
         ? { auth: { type: 'static-token', token: options.token } }
@@ -253,7 +241,6 @@ export async function startDetoxRelayVerb(
 }
 
 async function startServingVerb(
-  verb: 'server' | 'relay',
   serverSection: Record<string, unknown>,
   signal: AbortSignal | undefined,
 ): Promise<DetoxServingVerbHandle> {
@@ -263,14 +250,13 @@ async function startServingVerb(
   // the one the verb must find and obey.
   const cwd = mkdtempSync(path.join(tmpdir(), 'detox-serving-verb-cwd-'));
   writeFileSync(path.join(cwd, '.detoxrc.json'), JSON.stringify({ server: serverSection }));
-  const logRootVar = verb === 'server' ? 'DETOX_SERVER_LOG_ROOT' : 'DETOX_RELAY_LOG_ROOT';
-  const child: ChildProcess = spawn('node', [DETOX_CLI, verb], {
+  const child: ChildProcess = spawn('node', [DETOX_CLI, 'server'], {
     cwd,
     // Its own log root: the root is a one-live-server lock (spec 012), and a
     // test may stand two serving verbs up at once (an open door and a guarded
     // one). Sharing the suite's root would refuse the second with
     // `DETOX_LOG_ROOT_HELD`.
-    env: cliEnv({ [logRootVar]: mkdtempSync(path.join(tmpdir(), `detox-${verb}-logs-`)) }, verb),
+    env: cliEnv({ DETOX_SERVER_LOG_ROOT: mkdtempSync(path.join(tmpdir(), 'detox-server-logs-')) }),
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     signal,
   });

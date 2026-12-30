@@ -102,18 +102,16 @@ export interface RelaySessionOptions {
   /** The relay's own connection log (spec 008) — a no-op stand-in when a unit test supplies none. */
   relayLog?: RelayLogPort;
   /**
-   * A hard-stop for every node-log follow this session starts — never fired
-   * by the session ending on its own (a follow must outlive its client, so
-   * its own node can finish narrating first). `relay.ts` does not currently
-   * construct or pass one: a follow that never settles (a wedged node whose
-   * command socket stays up but whose log stream goes silent) is the same
-   * "a handler that ignores its signal keeps `close()` waiting — accepted;
-   * the spawner's SIGKILL is the backstop" trade-off the server itself makes
-   * on shutdown. Left as an explicit seam, not wired, so that trade-off can
-   * be revisited without another constructor change.
+   * Stops every node-log follow of this session when it aborts. Without it, a
+   * follow ends when the node finishes its log, when the node is gone, or
+   * `logDrainMs` after the client leaves.
    */
   relaySignal?: AbortSignal;
+  /** How long a node's log may still arrive after the client is gone. */
+  logDrainMs?: number;
 }
+
+const DEFAULT_LOG_DRAIN_MS = 60_000;
 
 // ── Frame shapes (structural — a router judges shape, never meaning) ───────
 
@@ -203,7 +201,13 @@ export class RelaySession {
   readonly #upstreams: UpstreamState[];
   readonly #logError: (message: string) => void;
   readonly #relayLog: RelayLogPort;
-  readonly #relaySignal: AbortSignal | undefined;
+  /** Stops the node-log follows: the relay's own signal, or the end of the drain after the client is gone. */
+  readonly #followSignal: AbortSignal;
+  readonly #drain = new AbortController();
+  readonly #logDrainMs: number;
+  /** The node of every follow that has not settled yet. */
+  readonly #following = new Set<{ node: string }>();
+  #drainTimer: NodeJS.Timeout | undefined;
 
   /** relay-minted opaque id → owner. Grows per allocation; never leaks a node name. */
   readonly #allocations = new Map<string, { up: UpstreamState; nodeAllocId: string }>();
@@ -220,11 +224,12 @@ export class RelaySession {
   readonly #fanouts = new Map<string, FanOut>();
   #closed = false;
 
-  constructor({ client, nodes, logError = relayError, relayLog = NULL_RELAY_LOG, relaySignal }: RelaySessionOptions) {
+  constructor({ client, nodes, logError = relayError, relayLog = NULL_RELAY_LOG, relaySignal, logDrainMs = DEFAULT_LOG_DRAIN_MS }: RelaySessionOptions) {
     this.#client = client;
     this.#logError = logError;
     this.#relayLog = relayLog;
-    this.#relaySignal = relaySignal;
+    this.#followSignal = relaySignal ? AbortSignal.any([relaySignal, this.#drain.signal]) : this.#drain.signal;
+    this.#logDrainMs = logDrainMs;
     this.#upstreams = nodes.map((node) => ({
       node,
       alive: true,
@@ -496,6 +501,22 @@ export class RelaySession {
     // each upstream socket just closed above cascades into the node's own
     // graceful finish, which is what ends those follows naturally.
     this.#relayLog.noteClientClosed();
+    if (this.#following.size > 0) {
+      this.#drainTimer = setTimeout(() => this.#endDrain(), this.#logDrainMs);
+      this.#drainTimer.unref();
+    }
+  }
+
+  /** A node that has not finished its log by now is left behind, so the session can end. */
+  #endDrain(): void {
+    for (const { node } of this.#following) {
+      const message =
+        `node "${node}" did not finish its log within ${String(this.#logDrainMs / 1000)} s ` +
+        'after the client left — its log stops here';
+      this.#relayLog.noteNodeGone(node, message);
+      this.#logError(message);
+    }
+    this.#drain.abort();
   }
 
   // ── Node → relay ─────────────────────────────────────────────────────────
@@ -632,15 +653,16 @@ export class RelaySession {
           `connection to node "${name}" was lost — its log stops here; everything it wrote before is already recorded`,
         );
       },
-      signal: this.#relaySignal,
+      signal: this.#followSignal,
     });
-    void follow.finally(this.#onFollowSettled);
+    const pending = { node: up.node.name };
+    this.#following.add(pending);
+    void follow.finally(() => {
+      this.#following.delete(pending);
+      if (this.#following.size === 0) clearTimeout(this.#drainTimer);
+      this.#relayLog.noteFollowerFinished();
+    });
   }
-
-  /** Bound once, not a fresh closure per follow — a named target for the same reason as any other handler here. */
-  #onFollowSettled = (): void => {
-    this.#relayLog.noteFollowerFinished();
-  };
 
   #onUpstreamClose(up: UpstreamState): void {
     if (!up.alive) return;
@@ -789,7 +811,7 @@ export class RelaySession {
       if (error.code === DetoxErrorCode.DETOX_UNAUTHORIZED) {
         // @issue DTX-7027: a 2005 (bad node token) must not down the fleet and must not hide — logged loudly, named in the aggregate.
         this.#logError(
-          `node "${nodeName}" rejected the RELAY's credentials (2005) — check its token in --nodes`,
+          `node "${nodeName}" rejected this server's credentials (2005) — check its token in server.nodes`,
         );
       }
       const holders = isRecord(error.data) ? error.data.holders : undefined;
@@ -835,7 +857,7 @@ export class RelaySession {
           err instanceof DetoxConnectionError && err.code === DetoxErrorCode.DETOX_UNAUTHORIZED;
         if (unauthorized) {
           this.#logError(
-            `node "${nodeName}" rejected the RELAY's credentials (2005) — check its token in --nodes`,
+            `node "${nodeName}" rejected this server's credentials (2005) — check its token in server.nodes`,
           );
         } else {
           // The operator's log gets the OS-level cause the client's answer leaves out.
@@ -915,8 +937,9 @@ export class RelaySession {
 
   #respondAggregate(fan: FanOut, outcomes: NodeOutcome[]): void {
     const nodes = outcomes.map((outcome) => ({ ...outcome }));
+    // No outcome at all is a server with no devices, asked by another relay: nothing here can ever match.
     const allAre = (code: number): boolean =>
-      outcomes.length > 0 && outcomes.every((outcome) => outcome.code === code);
+      outcomes.every((outcome) => outcome.code === code);
 
     let error;
     if (allAre(DetoxErrorCode.DETOX_NO_MATCHING_DEVICE)) {
@@ -927,8 +950,8 @@ export class RelaySession {
     } else if (allAre(DetoxErrorCode.DETOX_UNAUTHORIZED)) {
       // @issue DTX-7031: all-2005 is the one non-2002 exception — terminal for the caller, actionable for the operator; inverts the per-host "terminal beats transient" ranking.
       error = new DetoxConnectionError(
-        'every node rejected the RELAY\'s node credentials — the tokens in the relay\'s ' +
-          '--nodes config are wrong (your own token was accepted, or you would not have ' +
+        'every node rejected the node credentials — the tokens in the server\'s ' +
+          '`server.nodes` are wrong (your own token was accepted, or you would not have ' +
           'gotten this far)',
         { code: DetoxErrorCode.DETOX_UNAUTHORIZED, details: { nodes } },
       );

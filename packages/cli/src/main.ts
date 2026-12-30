@@ -24,7 +24,7 @@ import { writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 
 import { runServerCli } from '@detox-remote/server';
-import { runRelayCli, reportRelayCliError, RelayCliError } from 'detox-relay';
+import { createServerWithNodes, NodesConfigError } from 'detox-relay';
 
 // The published package's manifest, bundled at build time — the release sets its version before the build.
 import { version as DETOX_VERSION } from '../../../detox/package.json';
@@ -54,7 +54,6 @@ import {
   collectBuildCommands,
   readMaxWorkers,
   SERVER_FLAGS,
-  RELAY_FLAGS,
   SERVER_SETTING_FLAGS,
 } from './argv';
 
@@ -66,7 +65,6 @@ Usage:
   detox test  [-c <configuration>] [-C <config path>] [--retries <n>] [anything else…]
   detox build [-c <configuration>] [-C <config path>]
   detox server [options]         start a device-owning Detox Server here
-  detox relay  --nodes <file>    front a fleet of Detox Servers at one address
   detox logs  [<runId>] [--all | --failures | --json] [--under <name>]
                                  read a run's log from the project's server
   detox build-framework-cache   [--detox] [--xcuitest]   build ~/Library/Detox/ios (macOS)
@@ -104,7 +102,7 @@ Before a run against a local server, \`detox test\` does what
 and \`detox logs <id>\` reads it back as text (\`detox logs --help\`). A failed
 run ends with \`failures: detox logs <id> --failures\`, the command that shows what failed.
 
-\`detox server --help\` and \`detox relay --help\` describe the serving verbs.
+\`detox server --help\` describes the server's options.
 `;
 
 /**
@@ -266,17 +264,15 @@ async function runBuild(rest: readonly string[]): Promise<void> {
   }
 }
 
-async function runServe(verb: 'server' | 'relay', rest: readonly string[]): Promise<void> {
-  refuseUnknownFlags(verb, rest, verb === 'server' ? SERVER_FLAGS : RELAY_FLAGS);
+async function runServe(rest: readonly string[]): Promise<void> {
+  refuseUnknownFlags('server', rest, SERVER_FLAGS);
   // Help goes straight to the delegated main — a broken discoverable config
   // in some ancestor directory must not suppress `--help`.
   if (rest.includes('--help') || rest.includes('-h')) {
-    await (verb === 'server'
-      ? runServerCli({ argv: rest, env: process.env })
-      : runRelayCli({ argv: rest, env: process.env }));
+    await runServerCli({ argv: rest, env: process.env });
     return;
   }
-  if (verb === 'server' && rest.includes('--restart')) {
+  if (rest.includes('--restart')) {
     const conflicting = SERVER_SETTING_FLAGS.find((flag) => rest.includes(flag));
     if (conflicting !== undefined) {
       throw new UsageError(
@@ -301,27 +297,14 @@ async function runServe(verb: 'server' | 'relay', rest: readonly string[]): Prom
   // An operator deserves to know which file just supplied bind/auth
   // defaults — discovery walks up to the filesystem root.
   if (serverSection !== undefined && configPath !== undefined) {
-    console.log(`detox ${verb}: serving defaults read from ${configPath}`);
+    console.log(`detox server: serving defaults read from ${configPath}`);
   }
-  if (verb === 'server') {
-    await runServerCli({
-      argv: serverSectionToArgs(serverSection, split.forwarded, 'server', process.env),
-      env: process.env,
-    });
-    return;
-  }
-  // A config-sourced roster travels in process — node tokens never touch a
-  // temp file; an explicit --nodes (or env) wins over the config's list.
-  const inlineNodes =
-    serverSection?.nodes !== undefined &&
-    !split.forwarded.includes('--nodes') &&
-    !process.env.DETOX_RELAY_NODES
-      ? serverSection.nodes
-      : undefined;
-  await runRelayCli({
-    argv: serverSectionToArgs(serverSection, split.forwarded, 'relay', process.env),
+  // A server with `server.nodes` also hands out the devices of those servers.
+  const nodes = serverSection?.nodes ?? [];
+  await runServerCli({
+    argv: serverSectionToArgs(serverSection, split.forwarded, process.env),
     env: process.env,
-    nodes: inlineNodes,
+    ...(nodes.length > 0 ? { createServer: (deps) => createServerWithNodes({ ...deps, nodes }) } : {}),
   });
 }
 
@@ -413,8 +396,7 @@ async function main(): Promise<void> {
     case 'build':
       return runBuild(rest);
     case 'server':
-    case 'relay':
-      return runServe(verb, rest);
+      return runServe(rest);
     case 'logs': {
       // Argv in, exit code out; refusals are the verb's own (exit 2, one line).
       const code = await runLogs(rest, {
@@ -433,19 +415,15 @@ async function main(): Promise<void> {
     default:
       if (isFrameworkCacheVerb(verb)) return runFrameworkCache(verb, rest);
       throw new UsageError(
-        `Unknown command \`detox ${verb}\` — the verbs are test, build, server, relay, logs, ` +
+        `Unknown command \`detox ${verb}\` — the verbs are test, build, server, logs, ` +
           `build-framework-cache, clean-framework-cache, rebuild-framework-cache${USAGE}`,
       );
   }
 }
 
 main().catch((err: unknown) => {
-  if (err instanceof ConfigError || err instanceof UsageError) {
+  if (err instanceof ConfigError || err instanceof UsageError || err instanceof NodesConfigError) {
     fail(err.message);
-  }
-  if (err instanceof RelayCliError) {
-    reportRelayCliError(err);
-    process.exit(1);
   }
   console.error(err);
   process.exit(1);

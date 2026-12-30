@@ -1,14 +1,14 @@
 /**
  * Test-side relay handle (spec 008) — editable scaffolding, not product API.
  *
- * Mirrors `./server`: spawns `detox/dist/relay/cli.js`, waits for the same IPC
+ * Mirrors `./server`: spawns `detox server` with `server.nodes` and
+ * `maxPool: 0` — a server that hands out only other servers' devices — waits for the same IPC
  * `{type: 'listening', url}` announce, mints a fresh client-hop token per
  * run, and writes the hop-pairwise node config to a temp
- * file — node tokens are lifted from each node handle's own address, so no
+ * Detox config — node tokens are lifted from each node handle's own address, so no
  * test ever sees or repeats a token.
  *
- * Without a build, spawning fails on the missing `detox/dist/relay/cli.js` —
- * expected before spec 008 is implemented.
+ * Without a build, spawning fails on the missing `detox/dist/cli/detox.js`.
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -42,7 +42,7 @@ export interface StartRelayOptions {
    */
   blobRoot?: string;
   /**
-   * A fresh temp `DETOX_RELAY_LOG_ROOT` for the relay's own connection log
+   * A fresh temp `DETOX_SERVER_LOG_ROOT` for the relay's own connection log
    * (spec 008) — the same isolation reasoning as `blobRoot`.
    */
   isolatedLogRoot?: boolean;
@@ -109,20 +109,17 @@ export function nodeHolding(
 
 export async function startRelay(options: StartRelayOptions): Promise<DetoxRelayHandle> {
   const token = randomBytes(16).toString('hex');
-  const nodesFile = path.join(mkdtempSync(path.join(tmpdir(), 'detox-relay-')), 'nodes.json');
-  writeFileSync(
-    nodesFile,
-    JSON.stringify(
-      options.nodes.map(({ name, server }) => ({
-        name,
-        url: server.url,
-        token: tokenOf(server.address),
-      })),
-    ),
-  );
+  // The verb finds its config in the working directory.
+  const configDir = mkdtempSync(path.join(tmpdir(), 'detox-relay-'));
+  const nodes = options.nodes.map(({ name, server }) => ({
+    name,
+    url: server.url,
+    token: tokenOf(server.address),
+  }));
+  writeFileSync(path.join(configDir, '.detoxrc.json'), JSON.stringify({ server: { maxPool: 0, nodes } }));
 
-  const cli = path.resolve(process.cwd(), 'detox', 'dist', 'relay', 'cli.js');
-  const flags = ['--port', '0', '--host', LOOPBACK, '--nodes', nodesFile];
+  const cli = path.resolve(process.cwd(), 'detox', 'dist', 'cli', 'detox.js');
+  const flags = ['server', '--port', '0', '--host', LOOPBACK];
   if (options.keepaliveWindowSec !== undefined) {
     flags.push('--keepalive-window', String(options.keepaliveWindowSec));
   }
@@ -134,13 +131,14 @@ export async function startRelay(options: StartRelayOptions): Promise<DetoxRelay
     ? mkdtempSync(path.join(tmpdir(), 'detox-relay-log-root-'))
     : undefined;
   const child = spawn('node', [cli, ...flags], {
+    cwd: configDir,
     // The token goes through the environment, not argv (argv is readable by
-    // every process on the machine — the same reasoning as the nodes file).
+    // every process on the machine — the same reasoning as the config file).
     env: {
       ...process.env,
-      DETOX_RELAY_TOKEN: token,
-      DETOX_RELAY_BLOB_ROOT: blobRoot,
-      ...(logRoot === undefined ? {} : { DETOX_RELAY_LOG_ROOT: logRoot }),
+      DETOX_SERVER_TOKEN: token,
+      DETOX_SERVER_BLOB_ROOT: blobRoot,
+      ...(logRoot === undefined ? {} : { DETOX_SERVER_LOG_ROOT: logRoot }),
     },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     signal: options.signal,
@@ -173,10 +171,10 @@ export async function startRelay(options: StartRelayOptions): Promise<DetoxRelay
 
   const stop = async (): Promise<void> => {
     process.removeListener('exit', killOnExit);
-    // The nodes file holds N node tokens — unlike the server helper's
+    // The config file holds N node tokens — unlike the server helper's
     // blobRoot (whose survival is a property under test), secrets do not
     // get left to the OS tmp reaper.
-    rmSync(path.dirname(nodesFile), { recursive: true, force: true });
+    rmSync(configDir, { recursive: true, force: true });
     if (child.exitCode !== null || child.signalCode !== null) return;
     const { promise, resolve } = Promise.withResolvers<void>();
     child.once('exit', () => {

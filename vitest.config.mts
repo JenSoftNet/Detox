@@ -39,17 +39,10 @@ export default defineConfig({
         '**/__tests__/**',
         '**/*.test.ts',
         'packages/server/src/cli.ts',
-        // Same rationale as the server's: a process entry point, exercised by
-        // spawn in the relay integration suite (which coverage cannot see).
-        // Its logic lives in cli-config.ts/nodes.ts, which are unit-gated.
-        'packages/relay/src/cli.ts',
-        // The extracted CLI mains (spec 009: `detox server`/`detox relay`
-        // delegate to them, the legacy bins shell over them). Process shells
-        // still: process.exit, signal handlers, console — spawn-exercised by
-        // the accept suite. Known debt: the server main's flag parsing is
-        // not unit-gated the way the relay's resolveRelayCli is.
+        // The extracted CLI main (spec 009: `detox server` delegates to it).
+        // A process shell still: process.exit, signal handlers, console —
+        // spawn-exercised by the accept suite.
         'packages/server/src/cli-main.ts',
-        'packages/relay/src/cli-main.ts',
         // The `detox` bin's process shell (spec 009): dispatch, spawn,
         // signals, process.exit — spawn-exercised by the accept suite. All
         // composition logic lives in this package's other modules, which

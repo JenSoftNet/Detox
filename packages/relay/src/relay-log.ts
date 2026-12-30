@@ -80,7 +80,7 @@ export interface RelayLogPort {
   noteFollowerFinished(): void;
   noteClientClosed(): void;
   /** A node's stream dropped with the node itself (spec 008): one `warn` line on the relay's own `conn`, naming it. */
-  noteNodeGone(nodeName: string): void;
+  noteNodeGone(nodeName: string, message?: string): void;
 }
 
 /** `id === 'conn'` stays the connection's own bookend name; anything else gets the node's name as a namespace. */
@@ -292,11 +292,13 @@ export class RelayConnectionLog implements RelayLogPort {
     this.#maybeFinish();
   }
 
-  noteNodeGone(nodeName: string): void {
+  noteNodeGone(nodeName: string, message?: string): void {
     if (this.#finished) return; // the corresponding noteFollowerFinished() always follows this — defensive only
     this.#logUnder(CONN_NODE.id, {
       level: 'warn',
-      msg: `connection to node "${nodeName}" was lost — its log stops here; everything it wrote before is already recorded`,
+      msg:
+        message ??
+        `connection to node "${nodeName}" was lost — its log stops here; everything it wrote before is already recorded`,
       fields: { node: nodeName },
     });
   }

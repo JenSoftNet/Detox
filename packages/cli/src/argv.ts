@@ -15,7 +15,6 @@ import path from 'node:path';
 
 import { toChildArgs, type SettingDescriptor } from '@detox-remote/core';
 import { SERVER_SETTINGS } from '@detox-remote/server';
-import { RELAY_SETTINGS } from 'detox-relay';
 
 import { UsageError } from './errors';
 import type { ServerSection } from './compose';
@@ -74,11 +73,8 @@ const COMMON_SERVING_FLAGS = ['--help', '-h', ...CONFIGURATION_FLAGS, ...CONFIG_
 
 /** Every flag a setting declares — the same registry `--help` is printed from. */
 export const SERVER_SETTING_FLAGS: readonly string[] = SERVER_SETTINGS.flatMap((d: SettingDescriptor) => (d.flag === undefined ? [] : [d.flag]));
-const RELAY_SETTING_FLAGS = RELAY_SETTINGS.flatMap((d: SettingDescriptor) => (d.flag === undefined ? [] : [d.flag]));
 
 export const SERVER_FLAGS: ReadonlySet<string> = new Set(['--restart', ...SERVER_SETTING_FLAGS, ...COMMON_SERVING_FLAGS]);
-// `--nodes` is the relay's roster: config-shaped, so it is not a registry setting.
-export const RELAY_FLAGS: ReadonlySet<string> = new Set(['--nodes', ...RELAY_SETTING_FLAGS, ...COMMON_SERVING_FLAGS]);
 
 /** The verbs that own their whole flag surface refuse a stranger by name. */
 export function refuseUnknownFlags(
@@ -185,8 +181,8 @@ export function buildRunnerEnv({ base, snapshotPath, configurationName, cwd, ret
 
 /**
  * @issue DTX-5012: appends after the user's argv, suppressed by a set env mirror (flag > env > config).
- * In-process argv, not `ps`-visible. `detox relay` hands `server.nodes` to
- * its main in process, so node tokens touch no file or argv either.
+ * In-process argv, not `ps`-visible. `server.nodes` travels in process too,
+ * so node tokens touch no file or argv either.
  *
  * `--token` is forwarded by hand below, not by `toChildArgs`: the config's
  * shape for it is the nested `server.auth.token`, not a flat `section.token`.
@@ -194,13 +190,10 @@ export function buildRunnerEnv({ base, snapshotPath, configurationName, cwd, ret
 export function serverSectionToArgs(
   section: ServerSection | undefined,
   userArgv: readonly string[],
-  verb: 'server' | 'relay',
   env: Readonly<Record<string, string | undefined>> = {},
 ): string[] {
-  const descriptors = verb === 'server' ? SERVER_SETTINGS : RELAY_SETTINGS;
-  const merged = toChildArgs(descriptors, section, userArgv, env);
-  const tokenMirror = verb === 'server' ? 'DETOX_SERVER_TOKEN' : 'DETOX_RELAY_TOKEN';
-  if (section?.auth?.token !== undefined && !merged.includes('--token') && env[tokenMirror] === undefined) {
+  const merged = toChildArgs(SERVER_SETTINGS, section, userArgv, env);
+  if (section?.auth?.token !== undefined && !merged.includes('--token') && env.DETOX_SERVER_TOKEN === undefined) {
     merged.push('--token', section.auth.token);
   }
   return merged;

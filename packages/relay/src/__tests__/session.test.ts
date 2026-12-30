@@ -726,7 +726,7 @@ describe('allocation fan-out', () => {
     h.client.send(allocFrame('1'));
     await flush();
     expect(h.received[0].error?.code).toBe(2005);
-    expect(h.received[0].error?.message).toMatch(/--nodes|node credentials/);
+    expect(h.received[0].error?.message).toMatch(/node credentials/);
   });
 
   /**
@@ -1446,6 +1446,33 @@ describe('connection log crossing the relay (spec 008)', () => {
     expect(relayLog.followersFinished).toBe(1);
     expect(relayLog.nodesGone).toEqual(['mac-a']); // the relay's own connection log, not just stdout
     expect(h.logs.some((l) => l.includes('mac-a'))).toBe(true); // the operator's stdout too
+  });
+
+  it('waits 60 s by default for the log of a node after the client leaves', async () => {
+    let followSignal: AbortSignal | undefined;
+    const dialer: NodeLogDialer = {
+      dial: (_after, signal) =>
+        new Promise<void>((_resolve, reject) => {
+          followSignal = signal;
+          signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    };
+    const relayLog = fakeRelayLog();
+    const a = fakeNode('mac-a', { onFrame: succeedAlloc, createLogDialer: () => dialer });
+    const h = harness([a], undefined, relayLog);
+    h.client.send(allocFrame('1'));
+    await flush();
+    a.api.send(serverInfoWithLog('node-run-1'));
+    await flush();
+
+    vi.useFakeTimers();
+    h.closeClient();
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(followSignal?.aborted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(followSignal?.aborted).toBe(true);
+    expect(relayLog.nodesGone).toEqual(['mac-a']);
   });
 
   it('a $/serverInfo with no log field starts no follower', async () => {

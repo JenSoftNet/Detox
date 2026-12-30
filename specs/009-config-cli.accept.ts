@@ -536,7 +536,7 @@ test('detox server: an open door with no token configured, a guarded one with a 
 /**
  * Test 9 — the three-Mini farm in miniature, tokenless. A node comes up
  * via `detox server` with auth off; a SEPARATE
- * `detox relay` process fronts it with a roster entry that carries NO token
+ * `detox server` fronts it with a `server.nodes` entry that carries NO token
  * — the plainest alpha fleet, two Macs on a trusted LAN with auth off, must be
  * configurable; and a project whose config's `client.server` names the RELAY
  * runs exactly as if it named a server — same URL shape, same (absent) token

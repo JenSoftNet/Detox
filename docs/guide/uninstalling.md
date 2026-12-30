@@ -32,8 +32,7 @@ xcrun simctl delete <udid>
 | Path                                 | Contents                                         |
 | ------------------------------------ | ------------------------------------------------ |
 | `~/Library/Logs/detox-server`        | Run logs of `detox server`                       |
-| `~/Library/Logs/detox-relay`         | Run logs of `detox relay`                        |
+| `~/Library/Logs/detox-relay`         | Run logs of a `detox server` with `nodes`        |
 | `~/Library/Caches/detox-server`      | Uploaded apps, and the local server of `detox test` |
-| `~/Library/Caches/detox-relay`       | Uploaded apps of `detox relay`                   |
 
 Stop the server before you delete them.

@@ -1,7 +1,7 @@
 # Connecting to a Remote Detox Server
 
 `detox test` can run your tests on simulators of another Mac.
-Jest runs where you run `detox test`. The other Mac runs `detox server`: it owns the simulators, installs and launches the app, and sends it the test's actions and expectations. Several Macs can stand behind one `detox relay`.
+Jest runs where you run `detox test`. The other Mac runs `detox server`: it owns the simulators, installs and launches the app, and sends it the test's actions and expectations. One server can also hand out the simulators of several Macs.
 Your project needs two values: the server URL and, when the server has one, its token.
 
 ## On the server Mac
@@ -22,7 +22,7 @@ DETOX_SERVER_TOKEN='<a secret, at least 8 characters>' npx -y @jensoft-net/detox
 - `npx` runs the latest Detox. To match a project that pins an older one, name it: `npx -y @jensoft-net/detox@<version> server`.
 - `--host 0.0.0.0` accepts connections from other machines. Without it, the server listens on `127.0.0.1` only.
 - The default port is `8080`. Use `--port` to change it.
-- Without a token, anyone who can reach the port can use the server.
+- With `--host 0.0.0.0` the token is required: without it, the server does not start.
 
 When the server is ready, it prints its URL:
 
@@ -32,14 +32,8 @@ Server listening on ws://192.168.1.20:8080 (maxPool=4, auth on)
 
 Give that URL and the token to the people and CI jobs that run tests on this server.
 
-For several Macs, start `detox server` on each and a `detox relay` in front of them.
-Clients then use the relay's URL and the relay's token. When the relay is ready, it prints its URL:
-
-```plain text
-[relay] Relay listening on ws://192.168.1.20:8099 (2 node(s): mac-a, mac-b, auth on)
-```
-
-See [`detox relay`](../cli/server.md#detox-relay).
+For several Macs, start `detox server` on each and list the other Macs in the config of one of them.
+Clients then use the URL and the token of that one. See [Several Macs](../cli/server.md#several-macs).
 
 ## In your project
 
@@ -64,8 +58,8 @@ module.exports = {
 
 | Value      | Config key      | Environment variable  | Where it comes from                                              |
 | ---------- | --------------- | --------------------- | ---------------------------------------------------------------- |
-| Server URL | `client.server` | `DETOX_CLIENT_SERVER` | The `Server listening on …` line of `detox server`, or the `Relay listening on …` line of `detox relay` |
-| Token      | `client.token`  | `DETOX_CLIENT_TOKEN`  | `DETOX_SERVER_TOKEN` of the server, or `DETOX_RELAY_TOKEN` of the relay |
+| Server URL | `client.server` | `DETOX_CLIENT_SERVER` | The `Server listening on …` line of `detox server` |
+| Token      | `client.token`  | `DETOX_CLIENT_TOKEN`  | `DETOX_SERVER_TOKEN` of the server |
 
 Detox sends the token as `Authorization: Bearer <token>`.
 When the server rejects the connection with `401 Unauthorized`, check that `DETOX_CLIENT_TOKEN` is set and equals the server's token.
