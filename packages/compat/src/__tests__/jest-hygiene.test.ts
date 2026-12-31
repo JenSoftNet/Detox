@@ -8,7 +8,7 @@
  * possible source), never by socket death. Plus the composition rules:
  * an explicit per-call signal and the ambient scope each abort the call.
  */
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -18,6 +18,7 @@ import { DetoxError, DetoxErrorCode } from 'detox/client';
 import { by, cleanup, device, element, init, type CompatConfig } from '../index';
 import { compatStateBox } from '../state';
 import { DetoxCircusEnvironment } from '../jest/environment';
+import globalTeardown from '../jest/globalTeardown';
 import {
   FakeWebSocket,
   connectFakeServer,
@@ -362,5 +363,141 @@ describe('one device per test file, one session per worker', () => {
       await second.teardown();
     }
     expect(sharedSurface('device', {})).toBe(device);
+  });
+});
+
+/** An `env.setup()` that has dialled; `done` is its outcome. Boxed, so awaiting the dial does not await the outcome. */
+interface DialedSetup {
+  done: Promise<void>;
+}
+
+/** What one fake server was asked, for a session of its own device. */
+interface ServedDevice {
+  located: string[];
+  steps: string[];
+}
+
+interface LogFrame {
+  phase: string;
+  name?: string;
+}
+
+interface DeviceParams {
+  allocationId: string;
+}
+
+describe('a connection that closes under a session', () => {
+  /** Runs `env.setup()` up to its dial; the caller answers or refuses the new socket. */
+  async function setupUntilDial(env: DetoxCircusEnvironment): Promise<DialedSetup> {
+    const dialed = FakeWebSocket.created.length;
+    const done = env.setup();
+    done.catch(() => undefined);
+    await vi.waitFor(() => expect(FakeWebSocket.created).toHaveLength(dialed + 1));
+    return { done };
+  }
+
+  function serveDevice(allocationId: string): ServedDevice {
+    const seen: ServedDevice = { located: [], steps: [] };
+    const server = connectFakeServer();
+    server.peer.onNotify({
+      method: '$/log',
+      handler: (params) => {
+        const { phase, name } = params as LogFrame;
+        if (phase === 'begin' && name !== undefined) seen.steps.push(name);
+      },
+    });
+    server.onRequest('allocateDevice', async () => ({ ...allocation, allocationId }));
+    server.onRequest('setLocation', async (params) => {
+      seen.located.push((params as DeviceParams).allocationId);
+      return null;
+    });
+    return seen;
+  }
+
+  async function openWorker(): Promise<DetoxCircusEnvironment> {
+    const env = makeEnvironment();
+    const { done } = await setupUntilDial(env);
+    serveDevice('alloc-1');
+    await done;
+    return env;
+  }
+
+  const runRows = (): string[] => {
+    const file = path.join(path.dirname(process.env.DETOX_CONFIG_SNAPSHOT_PATH as string), 'runs', `${process.pid}.jsonl`);
+    return readFileSync(file, 'utf8').trim().split('\n');
+  };
+
+  let warn: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  it('the running file keeps its connection errors; the next file gets a new session, device, run row and file step', async () => {
+    const first = await openWorker();
+    device.appLaunchArgs.shared.modify({ mock: 'on' });
+    FakeWebSocket.created[0].close(4001, 'keepalive');
+    for (let call = 0; call < 2; call++) {
+      await expect(device.setLocation(1, 2)).rejects.toMatchObject({ code: DetoxErrorCode.DETOX_SESSION_EXPIRED });
+    }
+    expect(FakeWebSocket.created).toHaveLength(1);
+    await first.teardown();
+
+    const second = makeEnvironment();
+    // What a `setupFiles` module does: after construction, before `setup()`.
+    device.appLaunchArgs.modify({ own: 'yes' });
+    const { done } = await setupUntilDial(second);
+    const seen = serveDevice('alloc-2');
+    await done;
+    await expect(device.setLocation(1, 2)).resolves.toBeUndefined();
+    expect(seen).toEqual({ located: ['alloc-2'], steps: ['/tmp/hygiene.test.js'] });
+    expect(device.appLaunchArgs.get()).toEqual({ mock: 'on', own: 'yes' });
+    expect(runRows()).toHaveLength(2);
+    expect(warn).toHaveBeenCalledTimes(1);
+    await second.teardown();
+
+    const third = makeEnvironment();
+    await third.setup();
+    expect(FakeWebSocket.created).toHaveLength(2);
+    await third.teardown();
+  });
+
+  it('a server that stays down fails each file typed, after one dial per file', async () => {
+    const first = await openWorker();
+    FakeWebSocket.created[0].close(1001, 'Server shutting down');
+    await first.teardown();
+
+    for (const dials of [2, 3]) {
+      const env = makeEnvironment();
+      const { done } = await setupUntilDial(env);
+      FakeWebSocket.created.at(-1)?.failToConnect(new Error('ECONNREFUSED'));
+      await expect(done).rejects.toMatchObject({ code: DetoxErrorCode.DETOX_SERVER_UNREACHABLE });
+      expect(FakeWebSocket.created).toHaveLength(dials);
+      expect(box.state).toBeUndefined();
+      await env.teardown();
+    }
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a connection that closes during init fails that file and leaves the box empty', async () => {
+    const env = makeEnvironment();
+    const { done } = await setupUntilDial(env);
+    connectFakeServer().onRequest('allocateDevice', () => {
+      FakeWebSocket.created[0].close(1006);
+      return new Promise(() => undefined);
+    });
+    await expect(done).rejects.toMatchObject({ code: DetoxErrorCode.DETOX_CONNECTION_LOST });
+    expect(box.state).toBeUndefined();
+    await env.teardown();
+  });
+
+  it('globalTeardown after a close resolves and empties the box', async () => {
+    const env = await openWorker();
+    FakeWebSocket.created[0].close(1006);
+    await env.teardown();
+    await expect(globalTeardown()).resolves.toBeUndefined();
+    expect(box.state).toBeUndefined();
   });
 });

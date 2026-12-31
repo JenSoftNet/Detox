@@ -51,7 +51,7 @@ import {
 } from 'detox/client';
 import { getBundleIdFromBinary } from './bundle-id';
 import { type LaunchArgs } from './launch-args';
-import { compatStateBox, sharedSurface, type CompatState, type ResolvedCompatApp } from './state';
+import { compatStateBox, forgetSessionState, sharedSurface, type CompatState, type ResolvedCompatApp } from './state';
 import {
   normalizeURLBlacklist,
   serializeURLBlacklistForIOS,
@@ -348,7 +348,7 @@ function sessionStep<T>(name: string, fn?: () => T | Promise<T>): DetoxLogHandle
 
 /**
  * The worker's live v21 session (spec 013's compat door): the `Detox` handle
- * behind this surface, late-bound like `element` — `runId`, `log`, `step`,
+ * behind this surface, late-bound like `element` — `runId`, `signal`, `log`, `step`,
  * `allocateDevice`, `on`/`off` read the session that exists when they are
  * called, and before `init()` (or after `cleanup()`) each is the same typed
  * not-initialized refusal every other member of this surface gives.
@@ -358,6 +358,9 @@ function sessionStep<T>(name: string, fn?: () => T | Promise<T>): DetoxLogHandle
 export const session: Detox = {
   get runId(): string | undefined {
     return requireState('session.runId').session.runId;
+  },
+  get signal(): AbortSignal {
+    return requireState('session.signal').session.signal;
   },
   get log(): Detox['log'] {
     return requireState('session.log').session.log;
@@ -388,7 +391,7 @@ export async function cleanup(signal?: AbortSignal): Promise<void> {
   // @issue DTX-4005: a cleanup racing an in-flight init waits it out, then tears down what the init installed.
   if (box.pendingInit) await box.pendingInit.catch(() => undefined);
   const current = box.state;
-  box.state = undefined;
+  forgetSessionState();
   // The editor outlives the state by design (it is v20's device-level store),
   // so a second `init()` in the same process must not inherit the first
   // run's arguments — both scopes go back to empty here.

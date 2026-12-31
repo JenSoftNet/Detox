@@ -7,7 +7,7 @@ import * as path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import WebSocket from 'ws';
-import { Peer, createWebSocketChannel, type WebSocketChannel } from '@detox-remote/core';
+import { Peer, connectionClosedError, createWebSocketChannel, type WebSocketChannel } from '@detox-remote/core';
 import { isHttpUrl, PROTOCOL_VERSION, VERSION_SKEW_CLOSE_CODE } from '@detox-remote/protocol';
 import type {
   AllocateDeviceResponse,
@@ -347,6 +347,8 @@ class DetoxSession implements Detox {
    */
   readonly #earlyStates = new Map<string, DeviceRuntimeState>();
   #closing: Promise<void> | undefined;
+  /** Behind {@link Detox.signal}: aborted by whatever ends the session first. */
+  readonly #ended = new AbortController();
   /** The log id the announce carried — `undefined` on an endpoint that records none (spec 012). */
   #runId: string | undefined;
   #announced = false;
@@ -405,6 +407,7 @@ class DetoxSession implements Detox {
     // A socket that dies before the announce: `connect` rejects typed instead
     // of parking forever on a frame that will never come.
     this.#channel.onClose((info) => {
+      this.#ended.abort(connectionClosedError('Channel closed', info));
       if (this.#announced) return;
       this.#announced = true;
       this.#rejectAnnounced(
@@ -423,6 +426,7 @@ class DetoxSession implements Detox {
     signal?.addEventListener(
       'abort',
       () => {
+        // `disconnect()` aborts the session signal, with this signal's reason as the cause.
         void this.disconnect();
       },
       { once: true },
@@ -514,6 +518,10 @@ class DetoxSession implements Detox {
 
   get runId(): string | undefined {
     return this.#runId;
+  }
+
+  get signal(): AbortSignal {
+    return this.#ended.signal;
   }
 
   readonly log: DetoxLog = buildLog(this);
@@ -609,6 +617,8 @@ class DetoxSession implements Detox {
   }
 
   disconnect(): Promise<void> {
+    // Before the close: closing the channel reports it at once, and the first abort sets the reason.
+    this.#ended.abort(new AbortError(this.#sessionSignal?.aborted ? this.#sessionSignal.reason : undefined));
     // @issue DTX-3010: memoized, so a second concurrent call awaits the same close.
     this.#closing ??= this.#close();
     return this.#closing;

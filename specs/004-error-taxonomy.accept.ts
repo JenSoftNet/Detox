@@ -191,3 +191,33 @@ test('a code with no class of its own rides the base class', async (t) => {
   assert.equal(err.code, DetoxErrorCode.DETOX_STALE_HANDLE);
   assert.equal(err.details?.allocationId, allocationId, 'expected the stale handle named in details');
 });
+
+test('a dying server aborts the session signal with its code', async (t) => {
+  await using server = await startServer({ dedicated: true, signal: t.signal });
+  await using detox = await connect({ server: server.address, signal: t.signal });
+  assert.equal(detox.signal.aborted, false, 'a live session is not aborted');
+
+  // The close frame can arrive after `stop()` resolves: listen before the server goes.
+  const ended = new Promise((resolve) => {
+    detox.signal.addEventListener('abort', resolve, { once: true });
+  });
+  await server.stop();
+  await ended;
+
+  const err = assertDetoxError(detox.signal.reason, 'session signal across server death');
+  assert.equal(err.name, 'DetoxConnectionError');
+  assert.equal(err.code, DetoxErrorCode.DETOX_CONNECTION_LOST);
+});
+
+test('disconnect aborts the session signal', async (t) => {
+  await using server = await startServer({ signal: t.signal });
+  await using detox = await connect({ server: server.address, signal: t.signal });
+  assert.equal(detox.signal.aborted, false, 'a live session is not aborted');
+
+  await detox.disconnect();
+
+  assert.equal(detox.signal.aborted, true);
+  const err = assertDetoxError(detox.signal.reason, 'session signal after disconnect');
+  assert.equal(err.name, 'AbortError');
+  assert.equal(err.code, DetoxErrorCode.DETOX_ABORTED);
+});

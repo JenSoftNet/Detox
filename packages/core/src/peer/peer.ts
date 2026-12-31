@@ -184,6 +184,33 @@ export function connectionLostReason(): DetoxConnectionError {
 }
 
 /**
+ * The error of a call on a closed connection. "Channel closed" alone sends a
+ * developer hunting through server logs; the close frame's reason (e.g. the
+ * keepalive verdict on a client that was paused too long) says why in the
+ * error they are already looking at. The numeric close code rides along as
+ * `details.closeCode` so callers can branch on it without matching prose —
+ * the sentence is for humans, the code is the API. Close code 4001 is the
+ * server's own keepalive verdict: it gets its own Detox code rather than
+ * sharing `DETOX_CONNECTION_LOST` with every other reason a socket dies.
+ */
+export function connectionClosedError(prefix: string, info?: CloseInfo): DetoxConnectionError {
+  const message = info?.reason ? `${prefix}: ${info.reason}` : prefix;
+  // 4002 is the client's own version-skew refusal: the session closed
+  // itself on a mismatched `$/serverInfo`, and every call it settles
+  // should say so, not "connection lost".
+  const code =
+    info?.code === 4001
+      ? DetoxErrorCode.DETOX_SESSION_EXPIRED
+      : info?.code === 4002
+        ? DetoxErrorCode.DETOX_VERSION_SKEW
+        : DetoxErrorCode.DETOX_CONNECTION_LOST;
+  return new DetoxConnectionError(message, {
+    code,
+    details: info?.code !== undefined ? { closeCode: info.code } : undefined,
+  });
+}
+
+/**
  * @issue DTX-1011: sweep cadence — one shared timer for the whole map, not a timer per record.
  * A timer per record is a handle per request — the same unbounded growth in a different allocator.
  */
@@ -253,7 +280,7 @@ export class Peer {
   request<T>({ method, params, signal, onProgress, step }: RequestCallOpts): Promise<T> {
     // @issue DTX-1010: an already-aborted signal beats a closed peer — the abort explains the close.
     if (signal?.aborted) return Promise.reject(new AbortError(signal.reason));
-    if (this._closed) return Promise.reject(this._closeError('Peer is closed'));
+    if (this._closed) return Promise.reject(connectionClosedError('Peer is closed', this._closeInfo));
 
     const id = String(this._nextId++);
     const req: RpcRequest = { jsonrpc: '2.0', id, method, params, ...(step !== undefined ? { step } : {}) };
@@ -581,37 +608,9 @@ export class Peer {
         // side rolled anything back is unknown once the socket died.
         pending.reject(new AbortError(pending.abortReason, { outcome: 'unknown' }));
       } else {
-        pending.reject(this._closeError('Channel closed'));
+        pending.reject(connectionClosedError('Channel closed', this._closeInfo));
       }
     }
     this._pending.clear();
-  }
-
-  /**
-   * "Channel closed" alone sends a developer hunting through server logs; the
-   * close frame's reason (e.g. the keepalive verdict on a client that was
-   * paused too long) says why in the error they are already looking at. The
-   * numeric close code rides along as `details.closeCode` so callers can
-   * branch on it without matching prose — the sentence is for humans, the
-   * code is the API. Close code 4001 is the server's own keepalive verdict:
-   * it gets its own Detox code rather than sharing `DETOX_CONNECTION_LOST`
-   * with every other reason a socket dies.
-   */
-  private _closeError(prefix: string): DetoxConnectionError {
-    const info = this._closeInfo;
-    const message = info?.reason ? `${prefix}: ${info.reason}` : prefix;
-    // 4002 is the client's own version-skew refusal: the session closed
-    // itself on a mismatched `$/serverInfo`, and every call it settles
-    // should say so, not "connection lost".
-    const code =
-      info?.code === 4001
-        ? DetoxErrorCode.DETOX_SESSION_EXPIRED
-        : info?.code === 4002
-          ? DetoxErrorCode.DETOX_VERSION_SKEW
-          : DetoxErrorCode.DETOX_CONNECTION_LOST;
-    return new DetoxConnectionError(message, {
-      code,
-      details: info?.code !== undefined ? { closeCode: info.code } : undefined,
-    });
   }
 }

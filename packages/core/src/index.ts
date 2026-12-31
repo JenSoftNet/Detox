@@ -21,7 +21,7 @@ export type { WireError } from './errors';
 export { BlobLaneClient, blobLanePath } from './blob-lane';
 export type { BlobLaneAddress, BlobPutOptions } from './blob-lane';
 
-export { Peer, connectionLostReason } from './peer';
+export { Peer, connectionClosedError, connectionLostReason } from './peer';
 export type {
   PeerObserver,
   ObservedRequestBegin,
